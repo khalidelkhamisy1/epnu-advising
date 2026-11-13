@@ -39,6 +39,7 @@ const P: Record<string, string> = {
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   reply: "M10 8V4L3 11l7 7v-4c5 0 8 1.5 11 5-1-6-4-11-11-11z",
+  moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
   medical: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
   alert: "M12 3 2 20h20zM12 10v4M12 17v.5",
   stamp: "M12 3a3 3 0 0 0-2 5.2V12H6a2 2 0 0 0-2 2v3h16v-3a2 2 0 0 0-2-2h-4V8.2A3 3 0 0 0 12 3zM4 21h16",

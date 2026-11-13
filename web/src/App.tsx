@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { I18nProvider, useI18n } from "./i18n";
 import AdminHome from "./admin/AdminHome";
 import Nav from "./components/Nav";
+import RequireNotifications from "./components/RequireNotifications";
 import AdvisorDuties from "./pages/AdvisorDuties";
 import AdvisorGroup from "./pages/AdvisorGroup";
 import AdvisorInbox from "./pages/AdvisorInbox";
@@ -45,9 +46,10 @@ function Routed() {
   if (!profile) return <Layout><div className="card narrow">{t("noProfile")}</div></Layout>;
   if (profile.must_choose_password) return <Layout><FirstLogin /></Layout>;
   // staff enter their WhatsApp number once before anything else (owner, 2026-11-13)
+  // notifications are required for everyone (owner, 2026-11-13); staff also give their WhatsApp number once
   if (profile.staff_name && profile.role !== "student")
-    return <RequireWhatsapp staffName={profile.staff_name}><Main /></RequireWhatsapp>;
-  return <Main />;
+    return <RequireNotifications><RequireWhatsapp staffName={profile.staff_name}><Main /></RequireWhatsapp></RequireNotifications>;
+  return <RequireNotifications><Main /></RequireNotifications>;
 }
 
 function Main() {

@@ -5,6 +5,7 @@ import Icon from "../components/Icon";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { forgetDevice } from "../push";
+import { getTheme, nextTheme, setTheme, Theme } from "../theme";
 import { supabase } from "../supabase";
 import { waLocal, WhatsappForm } from "../whatsapp";
 
@@ -21,6 +22,8 @@ export default function More() {
   const who = student ? profile?.student_id : profile?.staff_name;
   const [wa, setWa] = useState<string | null>(null);          // my WhatsApp number (staff, 0022)
   const [editWa, setEditWa] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getTheme());
+  const cycleTheme = () => { const n = nextTheme(getTheme()); setTheme(n); setThemeState(n); };   // read fresh: quick taps each move one step
   useEffect(() => {
     if (student || !profile?.staff_name) return;
     supabase.from("staff_contacts").select("whatsapp").eq("staff_name", profile.staff_name).maybeSingle()
@@ -57,6 +60,8 @@ export default function More() {
       <section className="card flush">
         <ul className="menu-list">
           <AppActions />
+          <li><button onClick={cycleTheme}><Icon name="moon" className="ico" />{t("appearance")}
+            <span className="val">{t(theme === "auto" ? "themeAuto" : theme === "light" ? "themeLight" : "themeDark")}</span></button></li>
           <li><button onClick={switchLang}><Icon name="globe" className="ico" />{t("language")}<span className="val">{lang === "ar" ? "English" : "العربية"}</span></button></li>
         </ul>
       </section>
