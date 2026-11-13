@@ -437,3 +437,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* student home: staff per registered course */
+.course-staff { list-style: none; margin: 0 calc(var(--s4) * -1); padding: 0; }
+.course-staff li { display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s4); font-size: var(--fs-sm); text-align: start; }
+.course-staff li + li { border-top: 1px solid var(--line); }
+.course-staff b { font-size: var(--fs-md); align-self: flex-start; }

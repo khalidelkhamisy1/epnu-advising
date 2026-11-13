@@ -4,7 +4,7 @@ import Icon from "../components/Icon";
 import { StatusBadge, TypeTag } from "../components/Layout";
 import { useAuth } from "../auth";
 import { fmtTime, Key, TZ, useI18n } from "../i18n";
-import { Message, supabase, Thread } from "../supabase";
+import { Message, myGroupCodes, supabase, Thread } from "../supabase";
 import { markRead, subjectText } from "../threads";
 import { usePoll } from "../usePoll";
 
@@ -27,6 +27,7 @@ export default function ThreadPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [menu, setMenu] = useState(false);
+  const [myGroups, setMyGroups] = useState<string[]>([]);
   const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);               // poll and send can overlap: only the newest load writes
@@ -39,7 +40,7 @@ export default function ThreadPage() {
     const my = ++seq.current;
     const tid = Number(id);
     const [th, m, ab, rg] = await Promise.all([
-      supabase.from("threads").select("*, students(name)").eq("id", tid).maybeSingle(),
+      supabase.from("threads").select("*, students(name, group_code)").eq("id", tid).maybeSingle(),
       supabase.from("messages").select("*").eq("thread_id", tid).order("created_at"),
       supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course"),
       supabase.from("regrade_items").select("course").eq("thread_id", tid).order("course"),
@@ -58,6 +59,7 @@ export default function ThreadPage() {
 
   useEffect(() => { setState("loading"); setMsgs([]); seenCount.current = -1; load(); }, [id]);
   usePoll(load);
+  useEffect(() => { if (!isStudent) myGroupCodes(profile?.staff_name).then(setMyGroups); }, [profile?.staff_name, isStudent]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   useEffect(() => { if (toast) { const h = setTimeout(() => setToast(false), 4000); return () => clearTimeout(h); } }, [toast]);
 
@@ -120,6 +122,8 @@ export default function ThreadPage() {
       : new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", timeZone: TZ });
   };
   const who = () => (isStudent ? t("advisor") : t("student"));
+  // course staff reached through 0018 read and reply; closing stays with the advisor and the admin
+  const canManage = isAdmin || (!isStudent && myGroups.includes(thread.students?.group_code ?? ""));
   const title = isStudent ? subjectText(thread, lang) : (thread.students?.name ?? thread.student_id);
 
   return (
@@ -130,7 +134,7 @@ export default function ThreadPage() {
           <h2 dir="auto">{title}</h2>
           <div className="meta"><TypeTag kind={thread.kind} />{!isStudent && <span dir="auto">{thread.student_id}</span>}<StatusBadge status={thread.status} /></div>
         </div>
-        {!isStudent && (
+        {canManage && (
           <div className="menu-wrap">
             <button className="icon-btn" aria-label={t("options")} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="more" /></button>
             {menu && (

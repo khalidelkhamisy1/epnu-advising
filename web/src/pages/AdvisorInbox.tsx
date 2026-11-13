@@ -47,7 +47,22 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     const { data, error } = await q;
     if (my !== seq.current) return;
     setErr(!!error);
-    const list = (data as Thread[]) ?? [];
+    let list = (data as Thread[]) ?? [];
+    if (scope === "mine") {            // requests that reach me as attendance / course coordinator (0018)
+      if (profile?.staff_name) {
+        let q2 = supabase.from("threads").select("*, students!inner(name, group_code), thread_staff!inner(staff_name)")
+          .eq("thread_staff.staff_name", profile.staff_name)
+          .order("updated_at", { ascending: false }).range(0, pages * PAGE);
+        if (filter !== "all") q2 = q2.eq("status", filter);
+        if (kind !== "all") q2 = q2.eq("kind", kind);
+        const r2 = await q2;
+        if (my !== seq.current) return;
+        if (r2.error) setErr(true);
+        const extra = (r2.data as Thread[]) ?? [];
+        const seen = new Set(list.map((x) => x.id));
+        list = [...list, ...extra.filter((x) => !seen.has(x.id))].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      }
+    }
     setMore(list.length > pages * PAGE);
     const page = await withUnread(list.slice(0, pages * PAGE), session?.user.id);
     if (my !== seq.current) return;

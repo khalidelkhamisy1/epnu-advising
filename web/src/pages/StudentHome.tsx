@@ -9,6 +9,7 @@ import { myThreads } from "../threads";
 import { usePoll } from "../usePoll";
 
 interface Me { id: string; name: string | null; group_code: string | null; cohort: string }
+interface CourseStaff { course: string; coordinator: string | null; attendance: string | null }
 interface Ann { id: number; title: string; body: string; created_at: string }
 
 /** Student home: who I am and who advises me, the one big action, my latest requests, then announcements. */
@@ -19,6 +20,7 @@ export default function StudentHome() {
   const [advisors, setAdvisors] = useState<string[]>([]);
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [anns, setAnns] = useState<Ann[]>([]);
+  const [staff, setStaff] = useState<CourseStaff[] | null>(null);
 
   async function load() {
     const sid = profile?.student_id;
@@ -35,6 +37,8 @@ export default function StudentHome() {
       setAnns((a.data as Ann[]) ?? []);
     }
     setThreads((await myThreads(session?.user.id, 3)) ?? []);
+    const cs = await supabase.rpc("my_course_staff");
+    if (!cs.error) setStaff((cs.data as CourseStaff[]) ?? []);   // on error keep the last list (verifier F5)
   }
   useEffect(() => { load(); }, [profile?.student_id]);
   usePoll(async () => { const l = await myThreads(session?.user.id, 3); if (l) setThreads(l); });
@@ -58,6 +62,22 @@ export default function StudentHome() {
         <RequestList threads={threads} compact empty={
           <div className="empty"><span className="ico"><Icon name="inbox" size={26} /></span>
             <b>{t("noRequestsYet")}</b><span>{t("noRequestsHint")}</span></div>} />
+      </section>
+
+      <section className="card">
+        <div className="section-head"><h3>{t("courseStaff")}</h3><Link to="/my-courses">{t("navMyCourses")}</Link></div>
+        {staff === null ? <div className="skeleton" style={{ height: 56 }} />
+          : staff.length === 0 ? <p className="muted">{t("courseStaffEmpty")}</p> : (
+            <ul className="course-staff">
+              {staff.map((c) => (
+                <li key={c.course}>
+                  <b dir="ltr">{c.course}</b>
+                  <span><span className="muted">{t("courseCoordinator")}:</span> {c.coordinator ?? "—"}</span>
+                  <span><span className="muted">{t("attendanceCoordinator")}:</span> {c.attendance ?? "—"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
 
       <section className="card">

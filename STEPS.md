@@ -117,3 +117,11 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** applying 0017 to live; deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:**
+
+- [x] **14. Course staff on the student home + requests routed to course staff** (2026-11-13: rls_test 147/147 on dev, verifier ACCEPT; 0018 on live, all 33 courses have both coordinators; deployed)
+  - **Deliverable:** student home lists each registered course with its course coordinator and attendance coordinator; an absence request also reaches the attendance coordinator(s) of its courses and a regrade request the course coordinator(s): they see it in their inbox, read it, reply and get the push; four duty course names fixed to match the course list
+  - **Non-goals:** coordinators closing threads, coordinators exporting, routing general questions, changing who coordinates what
+  - **Acceptance:** migration 0018 on dev first; `rls_test.py` passes with new probes (involved staff read the thread, rows and the student's row and can reply; they cannot close; an uninvolved advisor of another group still sees nothing; thread_staff written only by the functions; my_course_staff returns only the caller's courses); build passes; gate 0; manual run on dev
+  - **Needs approval:** applying 0018 to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** owner: a coordinator's reply counts as "answered" (verifier F1, kept). Inbox/badge use a `thread_staff!inner` join, not an id list (F2). Open (F3): the 4 duty-name fixes live only in 0018; `data/clean` still has the old names, so a re-import from `harness/import_supabase.py` would undo them — map them in `data/aliases.json` / build_data before any re-import.

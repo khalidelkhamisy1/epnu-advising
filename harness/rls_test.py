@@ -61,6 +61,7 @@ def probes(url, key, acc):
     t = {k: sign_in(url, key, v) for k, v in acc.items()}
     sa, sb = acc["student_a"]["login"], acc["student_b"]["login"]
     q = lambda who, path: rows(*call(url, key, "GET", "/rest/v1/" + path, t.get(who)))  # noqa: E731
+    call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])   # 0018: old test threads keep course staff involved
     out = []
     out.append(("anon reads no students", q(None, "students?select=id") == []))
     out.append(("anon reads no messages", q(None, "messages?select=id") == []))
@@ -115,6 +116,56 @@ def probes(url, key, acc):
     out += probes_step11(url, key, acc, t, q)
     out += probes_no_profile(t, q)
     out += probes_step13(url, key, acc, t, q)
+    out += probes_step14(url, key, acc, t, q)
+    return out
+
+
+def probes_step14(url, key, acc, t, q):
+    """0018: course staff. On dev, Test Advisor A coordinates 'Test Course' and takes its attendance, but does not
+    advise student_b (TEST-2). Test Advisor A2 has no duties."""
+    out = []
+    sb = acc["student_b"]["login"]
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)  # noqa: E731
+    cid = q("student_b", "courses?select=id&cohort=eq.Test&name=eq.Test%20Course")
+    if not cid:
+        return [("dev has 'Test Course' for step-14 probes", False)]
+    rpc("student_b", "set_my_courses", {"p_course_ids": [cid[0]["id"]]})
+    mine = rpc("student_b", "my_course_staff", {})[1]
+    out.append(("student sees coordinators of own courses only",
+                isinstance(mine, list) and [(r["course"], r["coordinator"], r["attendance"]) for r in mine]
+                == [("Test Course", "Test Advisor A", "Test Advisor A")]))
+    out.append(("staff get no rows from my_course_staff", rpc("advisor_a", "my_course_staff", {})[1] == []))
+    c, tid = rpc("student_b", "start_absence", {"p_items": [{"course": "Test Course", "type": "lecture", "week": 5}], "p_body": "rls_test routed"})
+    c2, rid = rpc("student_b", "start_regrade", {"p_courses": ["Test Course"], "p_body": "rls_test routed regrade"})
+    c3, qid = rpc("student_b", "start_thread", {"p_subject": "rls_test private question", "p_body": "x"})
+    if not (c == c2 == c3 == 200):
+        return out + [("step-14 setup: student_b sends three requests", False)]
+    try:
+        out.append(("attendance coordinator sees the absence thread and its rows",
+                    len(q("advisor_a", f"threads?select=id&id=eq.{tid}")) == 1 and len(q("advisor_a", f"absence_items?select=id&thread_id=eq.{tid}")) == 1))
+        out.append(("course coordinator sees the regrade thread", len(q("advisor_a", f"threads?select=id&id=eq.{rid}")) == 1))
+        out.append(("they do not see the student's other threads", q("advisor_a", f"threads?select=id&id=eq.{qid}") == []))
+        out.append(("they read that student's row only by involvement", [r["id"] for r in q("advisor_a", f"students?select=id&id=eq.{sb}")] == [sb]))
+        out.append(("involved staff can reply", call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": tid, "body": "noted"})[0] in (200, 201)))
+        out.append(("involved staff mark it read", rpc("advisor_a", "mark_thread_read", {"p_thread_id": tid})[0] in (200, 204)))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "closed"})
+        out.append(("involved staff cannot close it", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] != "closed"))
+        before = q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"]
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "open"})
+        out.append(("involved staff cannot reopen / change status", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] == before))
+        out.append(("course coordinator reads the regrade rows", len(q("advisor_a", f"regrade_items?select=id&thread_id=eq.{rid}")) == 1))
+        joined = {r["id"] for r in q("advisor_a", "threads?select=id,thread_staff!inner(staff_name)&thread_staff.staff_name=eq.Test%20Advisor%20A")}
+        out.append(("inbox join lists exactly the routed threads", {tid, rid} <= joined and qid not in joined))
+        out.append(("uninvolved advisor sees neither thread nor student",
+                    q("advisor_a2", f"threads?select=id&id=in.({tid},{rid})") == [] and q("advisor_a2", f"students?select=id&id=eq.{sb}") == []))
+        out.append(("staff read only their own thread_staff rows",
+                    len(q("advisor_a", f"thread_staff?select=via&thread_id=in.({tid},{rid})")) == 2 and q("advisor_a2", "thread_staff?select=via") == []
+                    and q("student_b", "thread_staff?select=via") == []))
+        out.append(("thread_staff cannot be written directly",
+                    call(url, key, "POST", "/rest/v1/thread_staff", t["advisor_a2"], {"thread_id": qid, "staff_name": "Test Advisor A2", "via": "coordinator"})[0] >= 400))
+    finally:      # leave no involvement behind: the base probes expect advisor_a not to see student_b
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
+    out.append(("involvement ends when the thread is deleted", q("advisor_a", f"students?select=id&id=eq.{sb}") == []))
     return out
 
 
@@ -224,7 +275,7 @@ def probes_step10(url, key, acc, t, q):
     rpc("student_b", "set_my_courses", {"p_course_ids": [c1]})
     c, tid_b = rpc("student_b", "start_regrade", {"p_courses": [n1], "p_body": "rls_test regrade b"})
     if c == 200 and isinstance(tid_b, int):
-        out.append(("other group's advisor cannot see regrade rows", q("advisor_a", f"regrade_items?select=id&thread_id=eq.{tid_b}") == []))
+        out.append(("other group's advisor cannot see regrade rows", q("advisor_a2", f"regrade_items?select=id&thread_id=eq.{tid_b}") == []))
     else:
         out.append(("student_b sends a regrade", False))
     return out
@@ -278,8 +329,8 @@ def probes_step9(url, key, acc, t, q):
     ok_b = c == 200 and isinstance(tid_b, int)
     out.append(("student of another group sends a request", ok_b))
     if ok_b:      # advisor_a advises TEST-1 only; student_b is in TEST-2
-        out.append(("other group's advisor cannot see the rows", q("advisor_a", f"absence_items?select=id&thread_id=eq.{tid_b}") == []))
-        out.append(("other group's advisor cannot see the thread", q("advisor_a", f"threads?select=id&id=eq.{tid_b}") == []))
+        out.append(("other group's advisor cannot see the rows", q("advisor_a2", f"absence_items?select=id&thread_id=eq.{tid_b}") == []))
+        out.append(("other group's advisor cannot see the thread", q("advisor_a2", f"threads?select=id&id=eq.{tid_b}") == []))
     probe_name = "rls_probe_course"
     call(url, key, "POST", "/rest/v1/courses", t["advisor_a"], {"cohort": "Test", "name": probe_name})
     out.append(("advisor cannot add a course", q("admin", f"courses?select=id&name=eq.{probe_name}") == []))

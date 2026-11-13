@@ -25,10 +25,18 @@ export default function Nav() {
       return;
     }
     const codes = await myGroupCodes(profile.staff_name);
-    if (!codes.length) return setCount(0);
-    const { count: n } = await supabase.from("threads").select("id, students!inner(group_code)", { count: "exact", head: true })
-      .eq("status", "open").in("students.group_code", codes);
-    setCount(n ?? 0);
+    const open = new Set<number>();
+    if (codes.length) {
+      const { data } = await supabase.from("threads").select("id, students!inner(group_code)").eq("status", "open")
+        .in("students.group_code", codes).limit(500);
+      ((data as { id: number }[]) ?? []).forEach((r) => open.add(r.id));
+    }
+    if (profile.staff_name) {             // requests that reach me as attendance / course coordinator (0018)
+      const { data } = await supabase.from("threads").select("id, thread_staff!inner(staff_name)").eq("status", "open")
+        .eq("thread_staff.staff_name", profile.staff_name).limit(500);
+      ((data as { id: number }[]) ?? []).forEach((r) => open.add(r.id));
+    }
+    setCount(open.size);
   }, [profile?.user_id, student]);
   useEffect(() => { refresh(); }, [refresh]);
   usePoll(refresh, 15000);
