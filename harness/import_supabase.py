@@ -21,6 +21,14 @@ ROOT = os.path.dirname(HERE)
 CLEAN = os.path.join(ROOT, "data", "clean")
 LOGIN_DOMAIN = "advising.epnu.local"
 ADMIN_STAFF = "Khaled El Khamisy"     # named by the owner 2026-11-11
+# Duty reports use short course names; the course list (and routing, 0018) uses the full ones. Same map as 0018,
+# so a re-import does not undo it (owner, 2026-11-13).
+DUTY_COURSE_NAMES = {"Community Pharmacy": "Community Pharmacy Practice", "Food Analysis": "Food Analysis (Elective)",
+                     "Presentation Skills": "Presentation Skills (Elective)", "General": "General Microbiology & Immunology"}
+
+
+def course_name(c):
+    return DUTY_COURSE_NAMES.get(c, c)
 
 
 def advisor_login(name):
@@ -46,7 +54,7 @@ def rows_for(data):
                       "group_code": s["group"], "active": s["active"]} for s in students],
         "student_private": [{"student_id": s["id"], "national_id": s["national_id"], "phone": s["phone"]}
                             for s in students if s["national_id"] or s["phone"]],
-        "duty_coordination": [{"course": c, "staff_name": n} for c, n in duties["summary"]["coordinators"].items()],
+        "duty_coordination": [{"course": course_name(c), "staff_name": n} for c, n in duties["summary"]["coordinators"].items()],
         "duty_tutorials": [], "duty_attendance": [], "duty_summary": [],
         "duty_labs": [{"staff_name": s["ta"], "cohort": s["cohort"], "day": s["day"], "time_slot": s["time"],
                        "lab": s["lab"], "course": s["course"], "section": s["section"],
@@ -58,7 +66,7 @@ def rows_for(data):
             lab_hours[s["ta"]] = lab_hours.get(s["ta"], 0) + 1      # 2 h sessions, A/B alternate -> 1 h/week each
     for n, r in duties["reports"].items():
         out["duty_tutorials"] += [{"staff_name": n, **t} for t in r["tutorials"]]
-        out["duty_attendance"] += [{"staff_name": n, "day": a["day"], "lectures": a["lectures"], "hours": a["hours"]}
+        out["duty_attendance"] += [{"staff_name": n, "day": a["day"], "lectures": [course_name(x) for x in a["lectures"]], "hours": a["hours"]}
                                    for a in r["attendance"]]
     for st in staff:
         n, r = st["name"], duties["reports"].get(st["name"])
@@ -208,6 +216,11 @@ def selftest():
     t = rows_for(data)
     assert t["duty_summary"][0]["staff_name"] == "A B" and t["duty_summary"][1]["lab_hours"] == 1
     assert t["student_private"][0]["student_id"] == "1" and t["group_advisors"] == [{"group_code": "G1", "staff_name": "A B"}]
+    data["duties"]["summary"]["coordinators"] = {"Food Analysis": "A B"}
+    data["duties"]["reports"]["A B"]["attendance"] = [{"day": "Sunday", "lectures": ["General", "Course"], "hours": 2.0}]
+    t = rows_for(data)
+    assert t["duty_coordination"] == [{"course": "Food Analysis (Elective)", "staff_name": "A B"}]
+    assert t["duty_attendance"][0]["lectures"] == ["General Microbiology & Immunology", "Course"]
     print("import_supabase selftest ok")
     return 0
 
