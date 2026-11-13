@@ -1,0 +1,15 @@
+{
+ "title": "guard: edit to an original source is denied",
+ "origin": "closed lane",
+ "cmd": [
+  "python",
+  "harness/guard.py"
+ ],
+ "stdin": "{\"tool_name\": \"Edit\", \"tool_input\": {\"file_path\": \"sources/raw/x.xlsx\", \"new_string\": \"a\"}}",
+ "exit": 0,
+ "expect": [
+  "\"permissionDecision\": \"deny\""
+ ],
+ "id": "E004",
+ "date": "2026-11-11"
+}

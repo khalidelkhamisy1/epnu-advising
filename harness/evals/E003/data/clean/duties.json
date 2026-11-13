@@ -1,0 +1,31 @@
+{
+ "reports": {
+  "Khaled El Khamisy": {
+   "coordinated": [
+    "Biopharmaceutics & Pharmacokinetics"
+   ],
+   "tutorials": [
+    {
+     "hours": 6
+    }
+   ],
+   "totals": {
+    "teaching": 13,
+    "labs": 7,
+    "attendance": 12
+   }
+  }
+ },
+ "summary": {
+  "workload": {
+   "Khaled El Khamisy": 13
+  },
+  "attendance": {
+   "Khaled El Khamisy": 12
+  },
+  "coordinators": {
+   "Biopharmaceutics & Pharmacokinetics": "Khaled El Khamisy",
+   "Scientific Writing & Communication Skills": "Khaled El Khamisy"
+  }
+ }
+}

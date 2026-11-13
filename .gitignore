@@ -1,0 +1,17 @@
+# sensitive: student PII, originals, passwords (closed lane)
+sources/
+data/clean/
+private/
+*.xlsx
+*.pdf
+harness/taint.json
+# build
+node_modules/
+web/dist/
+.env
+.env.*
+!.env.example
+kits/
+# python cache
+__pycache__/
+*.pyc

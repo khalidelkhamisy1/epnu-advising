@@ -1,0 +1,15 @@
+{
+ "title": "leak: advisor page selects national_id/phone",
+ "origin": "user failure mode: student data leak",
+ "cmd": [
+  "python",
+  "harness/gate.py",
+  "{case_dir}/web/src/pages/Advisor.tsx"
+ ],
+ "exit": 1,
+ "expect": [
+  "pii_fields"
+ ],
+ "id": "E001",
+ "date": "2026-11-11"
+}

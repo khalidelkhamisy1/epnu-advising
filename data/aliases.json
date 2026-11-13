@@ -1,0 +1,22 @@
+{
+ "_note": "Canonical = spelling in the advising-groups PDF. Spacing/case differences match automatically; list real spelling differences here. Unknown spelling stops build_data.py.",
+ "canonical": ["Abdelaziz Farrag", "Abdelrahman Abo Elelaa", "Abdelrahman El Bahrawy", "Asmaa Fawzy", "Awatef Sabry",
+  "Aya Mostafa", "Basmala Elkaref", "Esraa Rizk", "Hana El Sherif", "Hend Diaa", "Khaled El Khamisy", "Kholoud Rakha",
+  "Maha Mansour", "Menna Mohamed", "Merna Aboelnour", "Merna Othman", "Merna Tayel", "Mervat Magdy", "Mohamed Salah",
+  "Mona Othman", "Naira Ahmed", "Norhan Alaa", "Omar El Saadany", "Raneem Adel", "Rifat Ibrahim", "Sahar Salem",
+  "Salma Yousef", "Somaya Belal", "Tarek Alaa"],
+ "aliases": {
+  "Abdelrahman Aboelela": "Abdelrahman Abo Elelaa",
+  "Hend Diaa Eldin": "Hend Diaa",
+  "Khalid Elkhamisy": "Khaled El Khamisy",
+  "Merna Aboelnor": "Merna Aboelnour",
+  "Nayra Ahmed": "Naira Ahmed",
+  "Nourhan Alaa": "Norhan Alaa",
+  "Rifaat Ibrahim": "Rifat Ibrahim",
+  "Salma Youssef": "Salma Yousef"
+ },
+ "context_aliases": [
+  {"name": "Abdelaziz", "title": "Assistant Lecturer", "course_contains": "Pharmacognosy", "to": "Abdelaziz Farrag"},
+  {"name": "Abdelrahman", "title": "Teaching Assistant", "course_contains": "Pharmacognosy", "to": "Abdelrahman Abo Elelaa"}
+ ]
+}

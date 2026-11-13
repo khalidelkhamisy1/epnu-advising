@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "ask": [
+      "Agent",
+      "Bash(git push:*)",
+      "Bash(vercel:*)",
+      "Bash(npx vercel:*)",
+      "Bash(npm install:*)",
+      "Bash(npm i:*)",
+      "Bash(pip install:*)"
+    ],
+    "deny": [
+      "Edit(/sources/raw/**)",
+      "Write(/sources/raw/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/session_start.py\"", "timeout": 60, "statusMessage": "Session brief" }]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob|Bash|PowerShell|mcp__.*",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/guard.py\"", "timeout": 30 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 },
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/edit_loop.py\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 }]
+      }
+    ]
+  }
+}

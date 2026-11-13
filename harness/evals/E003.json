@@ -1,0 +1,15 @@
+{
+ "title": "duties: merged-cell text extraction gave Scientific Writing to the wrong coordinator",
+ "origin": "design: pdftotext layout of coordinators table",
+ "cmd": [
+  "python",
+  "harness/gate.py",
+  "{case_dir}/data/clean/duties.json"
+ ],
+ "exit": 1,
+ "expect": [
+  "report coordinates"
+ ],
+ "id": "E003",
+ "date": "2026-11-11"
+}

@@ -1,0 +1,71 @@
+// Edge Function `push` (verify_jwt = false; see migration 0014).
+//   GET  -> { publicKey } : the VAPID public key the browser needs to subscribe (created on first use, kept in Vault).
+//   POST -> called by the messages trigger with header x-push-secret; sends Web Push to the recipients of one message.
+// Uses the service role only server-side; never returns secrets. Push payloads are end-to-end encrypted to the device.
+import webpush from "npm:web-push@3.6.7";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+interface Config { hook_secret: string | null; vapid_public: string | null; vapid_private: string | null }
+
+async function config(): Promise<Config> {
+  const { data, error } = await admin.rpc("push_config");
+  if (error) throw error;
+  let cfg = data as Config;
+  if (!cfg.vapid_public || !cfg.vapid_private) {
+    const keys = webpush.generateVAPIDKeys();
+    const { error: e2 } = await admin.rpc("push_set_vapid", { p_public: keys.publicKey, p_private: keys.privateKey });
+    if (e2) throw e2;
+    cfg = (await admin.rpc("push_config")).data as Config;          // another caller may have won the race
+  }
+  return cfg;
+}
+
+function sameSecret(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const cfg = await config();
+    if (req.method === "GET") return json({ publicKey: cfg.vapid_public });
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+
+    const given = req.headers.get("x-push-secret") ?? "";
+    if (!cfg.hook_secret || !sameSecret(given, cfg.hook_secret)) return json({ error: "forbidden" }, 403);
+    const { message_id } = await req.json();
+    if (!Number.isInteger(message_id)) return json({ error: "message_id" }, 400);
+
+    const { data: rows, error } = await admin.rpc("push_recipients", { p_message_id: message_id });
+    if (error) throw error;
+    webpush.setVapidDetails("https://epnu-advising.vercel.app", cfg.vapid_public!, cfg.vapid_private!);
+    let sent = 0;
+    for (const r of rows ?? []) {
+      const payload = JSON.stringify({ title: r.title, body: r.body, url: `/thread/${r.thread_id}`, tag: `thread-${r.thread_id}` });
+      try {
+        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: 86400 });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) await admin.rpc("push_drop_endpoint", { p_endpoint: r.endpoint });   // device gone
+      }
+    }
+    return json({ sent });
+  } catch (_e) {
+    return json({ error: "push failed" }, 500);
+  }
+});

@@ -1,0 +1,15 @@
+{
+ "id": "E006",
+ "date": "2026-11-11",
+ "title": "duties: schedule-coordination bullets parsed as coordinated courses",
+ "origin": "step 2 gate run on real data",
+ "cmd": [
+  "python",
+  "harness/gate.py",
+  "{case_dir}/data/clean/duties.json"
+ ],
+ "exit": 1,
+ "expect": [
+  "KPI says 1 courses coordinated, list has 3"
+ ]
+}

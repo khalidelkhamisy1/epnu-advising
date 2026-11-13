@@ -1,0 +1,16 @@
+{
+ "title": "distribution: a left student added to a group and a 4th-year ID in a 1st-year group",
+ "origin": "design data check: 26311457 has no group",
+ "cmd": [
+  "python",
+  "harness/gate.py",
+  "{case_dir}/data/clean/students.json"
+ ],
+ "exit": 1,
+ "expect": [
+  "prefix is not 26",
+  "3 students, PDF says 2"
+ ],
+ "id": "E002",
+ "date": "2026-11-11"
+}

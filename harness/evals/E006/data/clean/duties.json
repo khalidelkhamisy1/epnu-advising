@@ -1,0 +1,1 @@
+{"reports": {"Ta One": {"coordinated": ["Course X", "Building the weekly timetables.", "Allocating rooms."], "tutorials": [{"hours": 2}], "totals": {"teaching": 6, "labs": 4, "attendance": 0}, "kpi": {"tutorials": 2, "courses_coordinated": 1}}}, "summary": {"workload": {"Ta One": 6}, "attendance": {}, "coordinators": {"Course X": "Ta One"}}}

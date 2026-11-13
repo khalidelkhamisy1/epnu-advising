@@ -1,0 +1,103 @@
+# Academic Advising Portal — Steps
+
+Deadline: none set · Budget: see RULE 0 · Current step = first unchecked box.
+Step-done = `python harness/step_done.py <changed files>` passes (gate + evals + `lesson |` line) and the
+verifier (`VERIFIER.md`) answers ACCEPT.
+
+## Phase 1 — Harness
+
+- [x] **1. Build and prove the harness** (2026-11-11: 9 selftests pass, evals 5/5, guard deny + hook stop shown)
+  - **Deliverable:** `CLAUDE.md`, `STEPS.md`, `PERMISSIONS.md`, `VERIFIER.md`, `LESSONS.md`, `memory/`, `harness/*.py`, `.claude/settings.json`, `.gitignore`
+  - **Inputs:** `kits/kits/harness-kit`, `kits/kits/zero-trust-kit`
+  - **Non-goals:** no data import, no website code
+  - **Acceptance:** every `harness/*.py --selftest` passes; each gate check shown failing on a bad example and passing on a good one; guard denies an edit to `sources/raw/`; `evals.py` all pass
+  - **Needs approval:** none
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+## Phase 2 — Data
+
+- [x] **2. Ingest and clean the data** (2026-11-11: build_data PASS, gate PASS, evals 6/6, verifier ACCEPT)
+  - **Deliverable:** `sources/md/*.md`; `data/clean/students.json`, `groups.json`, `staff.json`, `duties.json`; `data/aliases.json`; `data/clean/REPORT.md` (counts only, no PII)
+  - **Inputs:** `sources/raw/*`
+  - **Non-goals:** no Supabase writes, no website
+  - **Acceptance:** 14 groups with the PDF counts; 1,803 group IDs unique; every ID prefix matches its cohort; excluded and missing students listed by ID; 28 advisors mapped; each TA's per-report hours equal the summary tables; gate 0 findings
+  - **Needs approval:** none
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **3. Database schema and access rules** (2026-11-11: migrations 0001-0005 applied, rls_test 45/45, verifier ACCEPT after 2 REJECT rounds)
+  - **Deliverable:** `supabase/migrations/*.sql` (tables, RLS, functions); `harness/rls_test.py`
+  - **Inputs:** `data/clean/*.json` field names only
+  - **Non-goals:** no real data upload; no website
+  - **Acceptance:** every table has RLS; `rls_test.py` passes as student, advisor, admin, anonymous (cross-student read, cross-group read, national_id read all denied)
+  - **Needs approval:** create the Supabase project; apply each migration
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **4. Import data and create accounts** (2026-11-12: 1,803 students / 1,801 logins / 28 staff logins, 0 errors; live sign-in check PASS for 3 real advisors incl. admin)
+  - **Deliverable:** `harness/import_supabase.py`; accounts for students (password = national ID, must choose on first login) and 28 advisors; `private/advisor_passwords.xlsx` (local only)
+  - **Inputs:** `data/clean/*.json`
+  - **Non-goals:** no website changes
+  - **Acceptance:** row counts in Supabase equal `REPORT.md`; a sample student and advisor can sign in; `rls_test.py` passes on real data
+  - **Needs approval:** the import run; creating the password sheet
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+## Phase 3 — Website
+
+- [x] **5. Sign-in, first-login password choice, student ↔ advisor messages** (2026-11-11: build PASS, browser-tested with TEST accounts, verifier ACCEPT after 1 REJECT)
+  - **Deliverable:** `web/` app: login (ID + password), keep-or-change password screen, student home, message threads, AR/EN switch
+  - **Non-goals:** advisor dashboard, admin
+  - **Acceptance:** `npm run build` passes; gate 0 findings; manual run in browser: student signs in, chooses, sends a message; advisor sees it
+  - **Needs approval:** each npm package install (named)
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **6. Advisor dashboard, TA duties, office hours** (2026-11-11: build PASS, rls_test 52/52, verifier ACCEPT; duties vs duties.json for 3 real TAs PASS 2026-11-12)
+  - **Deliverable:** advisor pages: my group (search, notes, announcements), my duties (coordinated courses, attendance duty, labs, workload), office-hour slots; student booking page
+  - **Non-goals:** admin
+  - **Acceptance:** build passes; gate 0; advisor sees only own group; duties match `duties.json` for 3 sample TAs; a student books and the advisor sees it; rls probe: advisor cannot lower capacity / move a slot that already has bookings (verifier note 2026-11-11)
+  - **Needs approval:** none beyond named installs
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **7. Admin pages** (2026-11-12: re-review ACCEPT; rls_test 62/62)
+  - **Deliverable:** admin: all groups, move student between groups, deactivate student, edit duties, see all threads, reset a password
+  - **Non-goals:** deployment
+  - **Acceptance:** build passes; gate 0; `rls_test.py` passes; only the admin account can open admin pages
+  - **Needs approval:** none
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **8. Deploy** (2026-11-12: live at https://epnu-advising.vercel.app; Vercel Hobby, env vars saved; guide GUIDE.md)
+  - **Deliverable:** live URL on Vercel Hobby; one-screen guide for admin, advisors, students
+  - **Non-goals:** new features
+  - **Acceptance:** live site sign-in works for a student, an advisor, the admin; no secret key in the bundle (gate on build output)
+  - **Needs approval:** `git push`, `vercel` deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **9. Absence request (student complaint form, part 1)** (2026-11-12: rls_test 85/85 on dev, verifier ACCEPT after 1 REJECT; 0012 applied to live; deployed)
+  - **Deliverable:** student picks one or more rows (course from own year + lecture/section/lab + week 1-15) and writes a comment; it reaches the advisor as ONE thread with the rows shown as a table; admin manages the course list per year (pre-filled from the lab schedule)
+  - **Non-goals:** accept/reject per row, other complaint types, attachments
+  - **Acceptance:** migration on dev first; `rls_test.py` passes with new probes (student sends only own-year courses, other student/other advisor cannot read the rows, rows cannot be written directly, only admin edits courses); build passes; gate 0; manual run on dev: student sends 2 courses, advisor sees one thread with both
+  - **Needs approval:** applying the migration to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **10. Registered courses + midterm regrade request** (2026-11-12: rls_test 104/104 on dev, verifier ACCEPT; 0013 applied to live; deployed)
+  - **Deliverable:** after first login a student must pick the courses they are registered in (any year, grouped by year; editable later from "My courses"); the absence form lists only those courses; new request "midterm regrade": one or more registered courses + a comment -> ONE thread with the courses listed
+  - **Non-goals:** other profile questions, accept/reject, grades, advisor editing a student's courses
+  - **Acceptance:** migration on dev first; `rls_test.py` passes with new probes (student sets only own courses and only existing ones; rows written only through functions; absence/regrade refuse unregistered courses; other student / other group's advisor cannot read courses or regrade rows; own advisor can); build passes; gate 0; manual run on dev: new student is asked for courses, absence shows only them, regrade with 2 courses reaches the advisor as one thread
+  - **Needs approval:** applying the migration to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** existing live students will all see the course screen on their next visit (intended)
+
+- [ ] **11. Advisor tools, 30-day cleanup, installable app, live refresh, push notifications**
+  - **Deliverable:** advisor inbox filter by request type + CSV export (Excel) of absence / regrade rows; threads with no activity for 30 days are deleted daily (pg_cron); the site installs as an app (manifest + service worker) and the browser can save the login; open lists and threads refresh every 5 s while visible; Web Push to the advisor(s) when a student writes and to the student when staff reply, also when the app is closed (Edge Function `push`, keys kept in Supabase Vault)
+  - **Non-goals:** new request types, unread counters, e-mail/SMS, paid services
+  - **Acceptance:** migration on dev first; `rls_test.py` passes with new probes (push subscriptions: own only, written only through functions; push config / recipients / purge not callable by users); build passes; gate 0; manual run on dev: CSV opens with Arabic text, a push arrives for a new reply, the app installs; a 31-day-old test thread is purged and a fresh one is kept
+  - **Needs approval:** applying the migration to live; deploying the Edge Function to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**

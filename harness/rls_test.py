@@ -1,0 +1,453 @@
+"""RLS test: signs in as real test accounts over the public REST API (the same door the browser uses) and
+tries what each role must NOT be able to do. Stdlib only.
+
+Config (never committed):
+  web/.env.local            VITE_SUPABASE_URL=..., VITE_SUPABASE_PUBLISHABLE_KEY=...
+  private/test_accounts.json {"student_a": {"login": "<id>", "password": "..."}, "student_b": {...},
+                              "advisor_a": {...}, "admin": {...}}
+     student_a and student_b are in different groups; advisor_a advises student_a's group, not student_b's.
+Output: one line per probe, PASS/FAIL; exit 1 on any FAIL. Prints IDs only - never names, national IDs or phones.
+Usage: python harness/rls_test.py   |   python harness/rls_test.py --selftest
+"""
+import json, os, sys, urllib.error, urllib.parse, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+LOGIN_DOMAIN = "advising.epnu.local"     # internal sign-in e-mail = <login>@LOGIN_DOMAIN (never mailed)
+
+
+def env():
+    out = {}
+    p = os.path.join(ROOT, "private", "dev.env")          # dev project with TEST fixtures (never the live one)
+    if not os.path.exists(p):
+        p = os.path.join(ROOT, "web", ".env.local")
+    for line in open(p, encoding="utf-8"):
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.strip().split("=", 1)
+            out[k] = v.strip().strip('"')
+    return out["VITE_SUPABASE_URL"].rstrip("/"), out["VITE_SUPABASE_PUBLISHABLE_KEY"]
+
+
+def call(url, key, method="GET", path="", token=None, body=None, headers=None):
+    req = urllib.request.Request(url + path, method=method, data=None if body is None else json.dumps(body).encode())
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    req.add_header("apikey", key)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Prefer", "return=representation")
+    req.add_header("Authorization", f"Bearer {token or key}")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read().decode() or "null"
+            return r.status, json.loads(raw)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()[:200]
+
+
+def sign_in(url, key, acc):
+    code, data = call(url, key, "POST", "/auth/v1/token?grant_type=password",
+                      body={"email": f"{acc['login'].lower()}@{LOGIN_DOMAIN}", "password": acc["password"]})
+    if code != 200:
+        raise SystemExit(f"sign-in failed for {acc['login']}: {code}")
+    return data["access_token"]
+
+
+def rows(code, data):
+    return data if code == 200 and isinstance(data, list) else []
+
+
+def probes(url, key, acc):
+    """-> list of (name, ok). Each probe states what must hold."""
+    t = {k: sign_in(url, key, v) for k, v in acc.items()}
+    sa, sb = acc["student_a"]["login"], acc["student_b"]["login"]
+    q = lambda who, path: rows(*call(url, key, "GET", "/rest/v1/" + path, t.get(who)))  # noqa: E731
+    out = []
+    out.append(("anon reads no students", q(None, "students?select=id") == []))
+    out.append(("anon reads no messages", q(None, "messages?select=id") == []))
+    mine = q("student_a", "students?select=id")
+    out.append(("student sees only own student row", [r["id"] for r in mine] == [sa]))
+    out.append(("student cannot read another student", q("student_a", f"students?select=id&id=eq.{sb}") == []))
+    out.append(("student cannot read student_private", q("student_a", "student_private?select=student_id") == []))
+    out.append(("student cannot read advisor notes", q("student_a", "student_notes?select=id") == []))
+    out.append(("student cannot read duties", q("student_a", "duty_summary?select=staff_name") == []))
+    out.append(("student sees only own profile", len(q("student_a", "profiles?select=user_id")) == 1))
+    code, _ = call(url, key, "POST", "/rest/v1/threads", t["student_a"], {"student_id": sb, "subject": "x"})
+    out.append(("student cannot open a thread as another student", code >= 400))
+    code, _ = call(url, key, "PATCH", f"/rest/v1/profiles?user_id=neq.00000000-0000-0000-0000-000000000000",
+                   t["student_a"], {"role": "admin"})
+    out.append(("student cannot make self admin", q("student_a", "profiles?select=role")[0]["role"] == "student"))
+    adv = q("advisor_a", "students?select=id,group_code")
+    out.append(("advisor sees own group students", any(r["id"] == sa for r in adv)))
+    out.append(("advisor cannot see other group's student", not any(r["id"] == sb for r in adv)))
+    out.append(("advisor sees one group only", len({r["group_code"] for r in adv}) == 1))
+    out.append(("advisor cannot read student_private", q("advisor_a", "student_private?select=student_id") == []))
+    out.append(("advisor reads own duties only",
+                {r["staff_name"] for r in q("advisor_a", "duty_summary?select=staff_name")} <= {acc["advisor_a"].get("staff_name")}))
+    out.append(("admin reads student_private", len(q("admin", "student_private?select=student_id&limit=5")) > 0))
+    # messaging path (creates rows in the TEST groups only)
+    hdr = lambda tok: tok  # noqa: E731
+    code, th = call(url, key, "POST", "/rest/v1/threads?select=id", hdr(t["student_a"]),
+                    {"student_id": sa, "subject": "rls_test"})
+    th_id = th[0]["id"] if code in (200, 201) and isinstance(th, list) and th else None
+    out.append(("student opens own thread", th_id is not None))
+    if th_id:
+        code, _ = call(url, key, "POST", "/rest/v1/messages", t["student_a"], {"thread_id": th_id, "body": "hello"})
+        out.append(("student posts in own thread", code in (200, 201)))
+        code, _ = call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": th_id, "body": "reply"})
+        out.append(("advisor replies in advisee thread", code in (200, 201)))
+        out.append(("thread marked answered after advisor reply",
+                    q("student_a", f"threads?select=status&id=eq.{th_id}")[0]["status"] == "answered"))
+        out.append(("other student cannot read the thread", q("student_b", f"messages?select=id&thread_id=eq.{th_id}") == []))
+        code, _ = call(url, key, "POST", "/rest/v1/messages", t["student_b"], {"thread_id": th_id, "body": "x"})
+        out.append(("other student cannot post in the thread", code >= 400))
+    code, _ = call(url, key, "POST", "/rest/v1/announcements", t["advisor_a"],
+                   {"group_code": "TEST-2", "title": "x", "body": "x"})
+    out.append(("advisor cannot announce to another group", code >= 400))
+    code, _ = call(url, key, "POST", "/rest/v1/rpc/create_login", t["admin"], {},
+                   headers={"Content-Profile": "app_private"})
+    out.append(("create_login not callable through the API (app_private profile)", code >= 400))
+    out += probes_verifier_round1(url, key, acc, t, q, th_id)
+    out += probes_verifier_round2(url, key, acc, t)
+    out += probes_step6(url, key, acc, t, q)
+    out += probes_step7(url, key, acc, t, q)
+    out += probes_step9(url, key, acc, t, q)
+    out += probes_step10(url, key, acc, t, q)
+    out += probes_step11(url, key, acc, t, q)
+    out += probes_no_profile(t, q)
+    return out
+
+
+def probes_no_profile(t, q):
+    """0011: an account that signed in but has no profile row (e.g. self sign-up) reads nothing at all."""
+    if "noprofile" not in t:
+        return [("no-profile account configured in test_accounts.json", False)]
+    tables = ("groups", "staff", "group_advisors", "students", "threads", "messages", "courses", "student_courses",
+              "announcements", "office_hours", "duty_summary", "profiles", "push_subscriptions")
+    seen = [tb for tb in tables if q("noprofile", f"{tb}?select=*&limit=1") != []]
+    return [(f"account without profile reads nothing ({', '.join(seen) or 'all empty'})", seen == [])]
+
+
+def probes_step11(url, key, acc, t, q):
+    """Step 11: push subscriptions are per user and written only through functions; service-role helpers and the
+    30-day purge are not callable by users."""
+    out = []
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)[0]  # noqa: E731
+    ep = "https://fcm.googleapis.com/fcm/send/rls-test-a"      # 0015: only real push services are accepted
+    sub = {"p_endpoint": ep, "p_p256dh": "x", "p_auth": "y"}
+    out.append(("anon cannot save a push subscription", rpc(None, "save_push_subscription", sub) >= 400))
+    out.append(("student saves own push subscription", rpc("student_a", "save_push_subscription", sub) in (200, 204)))
+    out.append(("student reads own subscription", len(q("student_a", "push_subscriptions?select=endpoint")) == 1))
+    out.append(("other student cannot read it", q("student_b", "push_subscriptions?select=endpoint") == []))
+    out.append(("advisor cannot read it", q("advisor_a", "push_subscriptions?select=endpoint") == []))
+    out.append(("subscriptions cannot be inserted directly",
+                call(url, key, "POST", "/rest/v1/push_subscriptions", t["student_a"],
+                     {"user_id": None, "endpoint": "https://push.invalid/x", "p256dh": "x", "auth": "y"})[0] >= 400))
+    rpc("student_b", "drop_my_push_subscription", {"p_endpoint": ep})
+    out.append(("another user cannot drop my subscription", len(q("student_a", "push_subscriptions?select=endpoint")) == 1))
+    for fn, body in (("push_config", {}), ("push_recipients", {"p_message_id": 1}), ("push_drop_endpoint", {"p_endpoint": ep}),
+                     ("push_set_vapid", {"p_public": "x", "p_private": "y"}), ("purge_old_threads", {})):
+        out.append((f"users cannot call {fn}", rpc("student_a", fn, body) >= 400 and rpc("admin", fn, body) >= 400))
+    out.append(("unknown push host refused",
+                rpc("student_a", "save_push_subscription", {"p_endpoint": "https://evil.example/x", "p_p256dh": "x", "p_auth": "y"}) >= 400))
+    rpc("student_a", "drop_my_push_subscription", {"p_endpoint": ep})
+    out.append(("student drops own subscription", q("student_a", "push_subscriptions?select=endpoint") == []))
+    return out
+
+
+def probes_step10(url, key, acc, t, q):
+    """Step 10: registered courses (set only through set_my_courses) gate absence and regrade requests."""
+    out = []
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)  # noqa: E731
+    sa, sb = acc["student_a"]["login"], acc["student_b"]["login"]
+    cs = q("student_a", "courses?select=id,name&cohort=eq.Test&order=id")
+    if len(cs) < 2:
+        return [("dev has 2+ Test courses for step-10 probes", False)]
+    (c1, n1), (c2, n2) = (cs[0]["id"], cs[0]["name"]), (cs[1]["id"], cs[1]["name"])
+    out.append(("advisor cannot set courses", rpc("advisor_a", "set_my_courses", {"p_course_ids": [c1]})[0] >= 400))
+    out.append(("unknown course id refused", rpc("student_a", "set_my_courses", {"p_course_ids": [c1, 99999999]})[0] >= 400))
+    out.append(("empty course list refused", rpc("student_a", "set_my_courses", {"p_course_ids": []})[0] >= 400))
+    out.append(("courses cannot be inserted directly",
+                call(url, key, "POST", "/rest/v1/student_courses", t["student_a"], {"student_id": sb, "course_id": c2})[0] >= 400))
+    c, _ = rpc("student_a", "set_my_courses", {"p_course_ids": [c1]})      # register ONLY course 1
+    out.append(("student sets own courses", c in (200, 204)))
+    own = q("student_a", "student_courses?select=student_id,course_id")
+    out.append(("student sees only own courses", [(r["student_id"], r["course_id"]) for r in own] == [(sa, c1)]))
+    out.append(("other student cannot read them", q("student_b", f"student_courses?select=course_id&student_id=eq.{sa}") == []))
+    out.append(("own advisor reads them", len(q("advisor_a", f"student_courses?select=course_id&student_id=eq.{sa}")) == 1))
+    out.append(("other group's advisor cannot read them", q("advisor_a", f"student_courses?select=course_id&student_id=eq.{sb}") == []))
+    out.append(("absence refuses an unregistered course",
+                rpc("student_a", "start_absence", {"p_items": [{"course": n2, "type": "lab", "week": 1}], "p_body": "x"})[0] >= 400))
+    out.append(("regrade refuses an unregistered course", rpc("student_a", "start_regrade", {"p_courses": [n1, n2], "p_body": "x"})[0] >= 400))
+    out.append(("regrade needs a comment", rpc("student_a", "start_regrade", {"p_courses": [n1], "p_body": " "})[0] >= 400))
+    out.append(("advisor cannot send a regrade", rpc("advisor_a", "start_regrade", {"p_courses": [n1], "p_body": "x"})[0] >= 400))
+    rpc("student_a", "set_my_courses", {"p_course_ids": [c1, c2]})        # edit later: now both
+    c, tid = rpc("student_a", "start_regrade", {"p_courses": [n1, n2], "p_body": "rls_test regrade"})
+    ok = c == 200 and isinstance(tid, int)
+    out.append(("student sends a regrade for 2 registered courses", ok))
+    if ok:
+        th = q("student_a", f"threads?select=kind&id=eq.{tid}")
+        out.append(("regrade is one regrade thread", th and th[0]["kind"] == "regrade"))
+        out.append(("own advisor sees both regrade rows", len(q("advisor_a", f"regrade_items?select=id&thread_id=eq.{tid}")) == 2))
+        out.append(("other student cannot see regrade rows", q("student_b", f"regrade_items?select=id&thread_id=eq.{tid}") == []))
+        out.append(("regrade rows cannot be added directly",
+                    call(url, key, "POST", "/rest/v1/regrade_items", t["student_a"], {"thread_id": tid, "course": "x"})[0] >= 400))
+    rpc("student_b", "set_my_courses", {"p_course_ids": [c1]})
+    c, tid_b = rpc("student_b", "start_regrade", {"p_courses": [n1], "p_body": "rls_test regrade b"})
+    if c == 200 and isinstance(tid_b, int):
+        out.append(("other group's advisor cannot see regrade rows", q("advisor_a", f"regrade_items?select=id&thread_id=eq.{tid_b}") == []))
+    else:
+        out.append(("student_b sends a regrade", False))
+    return out
+
+
+def probes_step9(url, key, acc, t, q):
+    """Step 9 absence request: own-year courses only; rows written only by start_absence; visible with the thread."""
+    out = []
+    rpc = lambda who, body: call(url, key, "POST", "/rest/v1/rpc/start_absence", t.get(who), body)  # noqa: E731
+    mine = [c["name"] for c in q("student_a", "courses?select=name&cohort=eq.Test")]
+    out.append(("student reads the course list", len(mine) > 0))
+    out.append(("student cannot add a course",
+                call(url, key, "POST", "/rest/v1/courses", t["student_a"], {"cohort": "Test", "name": "rls_x"})[0] >= 400))
+    c, other = call(url, key, "POST", "/rest/v1/courses?select=id", t["admin"], {"cohort": "Other Year", "name": "rls_other"})
+    oid = other[0]["id"] if c in (200, 201) and isinstance(other, list) and other else None
+    out.append(("admin adds a course", oid is not None))
+    try:
+        c, _ = rpc("student_a", {"p_items": [{"course": "rls_other", "type": "lab", "week": 3}], "p_body": "x"})
+        out.append(("student cannot report an unregistered course (other year)", c >= 400))
+    finally:
+        if oid:
+            call(url, key, "DELETE", f"/rest/v1/courses?id=eq.{oid}", t["admin"])
+    if not mine:
+        return out
+    cid = q("student_a", f"courses?select=id&cohort=eq.Test&name=eq.{urllib.parse.quote(mine[0])}")[0]["id"]
+    for who in ("student_a", "student_b"):     # 0013: absence accepts registered courses only
+        call(url, key, "POST", "/rest/v1/rpc/set_my_courses", t[who], {"p_course_ids": [cid]})
+    items = [{"course": mine[0], "type": "lecture", "week": 2}, {"course": mine[0], "type": "lab", "week": 2}]
+    out.append(("bad week refused", rpc("student_a", {"p_items": [{"course": mine[0], "type": "lab", "week": 16}], "p_body": "x"})[0] >= 400))
+    out.append(("bad session type refused", rpc("student_a", {"p_items": [{"course": mine[0], "type": "exam", "week": 1}], "p_body": "x"})[0] >= 400))
+    out.append(("empty comment refused", rpc("student_a", {"p_items": items, "p_body": "  "})[0] >= 400))
+    out.append(("advisor cannot send an absence request", rpc("advisor_a", {"p_items": items, "p_body": "x"})[0] >= 400))
+    c, tid = rpc("student_a", {"p_items": items, "p_body": "rls_test absence"})
+    ok = c == 200 and isinstance(tid, int)
+    out.append(("student sends an absence request", ok))
+    if not ok:
+        return out
+    th = q("student_a", f"threads?select=kind&id=eq.{tid}")
+    out.append(("request is one absence thread", th and th[0]["kind"] == "absence"))
+    out.append(("student sees both rows", len(q("student_a", f"absence_items?select=id&thread_id=eq.{tid}")) == 2))
+    out.append(("own advisor sees the rows", len(q("advisor_a", f"absence_items?select=id&thread_id=eq.{tid}")) == 2))
+    out.append(("own advisor sees the comment", len(q("advisor_a", f"messages?select=id&thread_id=eq.{tid}")) == 1))
+    out.append(("other student cannot see the rows", q("student_b", f"absence_items?select=id&thread_id=eq.{tid}") == []))
+    out.append(("rows cannot be added directly",
+                call(url, key, "POST", "/rest/v1/absence_items", t["student_a"],
+                     {"thread_id": tid, "course": mine[0], "session_type": "section", "week": 5})[0] >= 400))
+    call(url, key, "PATCH", f"/rest/v1/absence_items?thread_id=eq.{tid}", t["student_a"], {"week": 9})
+    out.append(("rows cannot be edited",
+                all(r["week"] == 2 for r in q("student_a", f"absence_items?select=week&thread_id=eq.{tid}"))))
+    c, tid_b = rpc("student_b", {"p_items": [{"course": mine[0], "type": "section", "week": 4}], "p_body": "rls_test absence b"})
+    ok_b = c == 200 and isinstance(tid_b, int)
+    out.append(("student of another group sends a request", ok_b))
+    if ok_b:      # advisor_a advises TEST-1 only; student_b is in TEST-2
+        out.append(("other group's advisor cannot see the rows", q("advisor_a", f"absence_items?select=id&thread_id=eq.{tid_b}") == []))
+        out.append(("other group's advisor cannot see the thread", q("advisor_a", f"threads?select=id&id=eq.{tid_b}") == []))
+    probe_name = "rls_probe_course"
+    call(url, key, "POST", "/rest/v1/courses", t["advisor_a"], {"cohort": "Test", "name": probe_name})
+    out.append(("advisor cannot add a course", q("admin", f"courses?select=id&name=eq.{probe_name}") == []))
+    enc = urllib.parse.quote(mine[0])
+    for who in ("student_a", "advisor_a"):
+        call(url, key, "PATCH", f"/rest/v1/courses?name=eq.{enc}", t[who], {"name": "renamed"})
+        call(url, key, "DELETE", f"/rest/v1/courses?name=eq.{enc}", t[who])
+        out.append((f"{who.split('_')[0]} cannot rename or delete a course",
+                    len(q("admin", f"courses?select=id&cohort=eq.Test&name=eq.{enc}")) == 1))
+    out.append(("student cannot set thread kind directly",
+                call(url, key, "POST", "/rest/v1/threads", t["student_a"],
+                     {"student_id": acc["student_a"]["login"], "subject": "x", "kind": "absence"})[0] >= 400))
+    return out
+
+
+def can_sign_in(url, key, login, password):
+    code, _ = call(url, key, "POST", "/auth/v1/token?grant_type=password",
+                   body={"email": f"{login.lower()}@{LOGIN_DOMAIN}", "password": password})
+    return code == 200
+
+
+def probes_step7(url, key, acc, t, q):
+    """Step 7 admin functions: admin only; deactivation blocks sign-in; reset restores the must-choose flag."""
+    out = []
+    a2 = acc["student_a2"]
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)[0]  # noqa: E731
+    out.append(("advisor cannot reset passwords", rpc("advisor_a", "admin_reset_password", {"p_login": a2["login"], "p_password": "x" * 12}) >= 400))
+    out.append(("student cannot deactivate students", rpc("student_a", "admin_set_student_active", {"p_student_id": a2["login"], "p_active": False}) >= 400))
+    out.append(("anon cannot call admin functions", rpc(None, "admin_reset_password", {"p_login": a2["login"]}) >= 400))
+    out.append(("advisor cannot move a student between groups",
+                call(url, key, "PATCH", f"/rest/v1/students?id=eq.{a2['login']}", t["advisor_a"], {"group_code": "TEST-2"})[0] >= 400
+                or q("admin", f"students?select=group_code&id=eq.{a2['login']}")[0]["group_code"] == "TEST-1"))
+    out.append(("advisor cannot change group advisors",
+                call(url, key, "POST", "/rest/v1/group_advisors", t["advisor_a"], {"group_code": "TEST-2", "staff_name": "Test Advisor A"})[0] >= 400))
+    c = rpc("admin", "admin_set_student_active", {"p_student_id": a2["login"], "p_active": False})
+    out.append(("admin deactivation blocks sign-in", c in (200, 204) and not can_sign_in(url, key, a2["login"], a2["password"])))
+    c = rpc("admin", "admin_set_student_active", {"p_student_id": a2["login"], "p_active": True})
+    out.append(("admin reactivation restores sign-in", c in (200, 204) and can_sign_in(url, key, a2["login"], a2["password"])))
+    c = rpc("admin", "admin_reset_password", {"p_login": a2["login"], "p_password": None})
+    nid_ok = c in (200, 204) and can_sign_in(url, key, a2["login"], "0" * 14)      # TEST fixture national ID
+    rpc("admin", "admin_reset_password", {"p_login": a2["login"], "p_password": a2["password"]})   # restore the test password
+    flag = q("admin", f"profiles?select=must_choose_password&student_id=eq.{a2['login']}")
+    out.append(("admin reset to national ID works and re-asks the student", nid_ok and flag and flag[0]["must_choose_password"]))
+    tok = sign_in(url, key, a2)                       # a session that is open BEFORE deactivation
+    rpc("admin", "admin_set_student_active", {"p_student_id": a2["login"], "p_active": False})
+    try:
+        stale_read = rows(*call(url, key, "GET", "/rest/v1/students?select=id", tok))
+        stale_post = call(url, key, "POST", "/rest/v1/threads", tok, {"student_id": a2["login"], "subject": "after deactivation"})[0]
+    finally:                                          # never leave the TEST student inactive
+        rpc("admin", "admin_set_student_active", {"p_student_id": a2["login"], "p_active": True})
+    out.append(("deactivation cuts an already-open session", stale_read == [] and stale_post >= 400))
+    out.append(("reset refuses short passwords", rpc("admin", "admin_reset_password", {"p_login": a2["login"], "p_password": "short"}) >= 400))
+    return out
+
+
+def probes_step6(url, key, acc, t, q):
+    """Step 6: booked slots are frozen; availability and duties stay scoped to the caller."""
+    out = []
+    sa = acc["student_a"]["login"]
+    slot = [s for s in q("advisor_a", "office_hours?select=id,capacity,starts_at&staff_name=eq.Test%20Advisor%20A") if s["capacity"] == 1]
+    if slot:
+        sid = slot[0]["id"]
+        call(url, key, "DELETE", f"/rest/v1/bookings?slot_id=eq.{sid}", t["student_a"])
+        c, _ = call(url, key, "POST", "/rest/v1/bookings", t["student_a"], {"slot_id": sid, "student_id": sa})
+        c2, _ = call(url, key, "PATCH", f"/rest/v1/office_hours?id=eq.{sid}", t["advisor_a"],
+                     {"starts_at": "2099-01-01T09:00:00Z", "ends_at": "2099-01-01T10:00:00Z"})
+        out.append(("advisor cannot move a slot that has bookings", c in (200, 201) and c2 >= 400))
+        avail = rows(*call(url, key, "POST", "/rest/v1/rpc/slot_availability", t["student_a"], {}))
+        out.append(("availability shows the booking count", any(r["slot_id"] == sid and r["booked"] == 1 for r in avail)))
+        call(url, key, "DELETE", f"/rest/v1/bookings?slot_id=eq.{sid}", t["student_a"])
+    c, new = call(url, key, "POST", "/rest/v1/office_hours?select=id", t["advisor_a"],
+                  {"staff_name": "Test Advisor A", "starts_at": "2099-02-01T08:00:00Z", "ends_at": "2099-02-01T09:00:00Z", "capacity": 2})
+    if c in (200, 201):
+        nid = new[0]["id"]
+        for who in ("student_a", "student_a2"):
+            call(url, key, "POST", "/rest/v1/bookings", t[who], {"slot_id": nid, "student_id": acc[who]["login"]})
+        c3, _ = call(url, key, "PATCH", f"/rest/v1/office_hours?id=eq.{nid}", t["advisor_a"], {"capacity": 1})
+        out.append(("advisor cannot lower capacity below bookings", c3 >= 400))
+        call(url, key, "DELETE", f"/rest/v1/office_hours?id=eq.{nid}", t["advisor_a"])
+    b_avail = rows(*call(url, key, "POST", "/rest/v1/rpc/slot_availability", t["student_b"], {}))
+    a_ids = {s["id"] for s in q("admin", "office_hours?select=id&staff_name=like.Test%20Advisor%20A*")}
+    out.append(("availability hides other groups' slots", not any(r["slot_id"] in a_ids for r in b_avail)))
+    out.append(("anon cannot read availability", rows(*call(url, key, "POST", "/rest/v1/rpc/slot_availability", None, {})) == []))
+    labs = q("advisor_a", "duty_labs?select=staff_name")
+    out.append(("advisor sees only own lab duties", labs and all(r["staff_name"] == "Test Advisor A" for r in labs)))
+    out.append(("co-advisor sees none of advisor A's duties",
+                q("advisor_a2", "duty_labs?select=id&staff_name=eq.Test%20Advisor%20A") == []))
+    return out
+
+
+def probes_verifier_round2(url, key, acc, t):
+    """Second verifier REJECT: forged columns on INSERT must be refused."""
+    sa = acc["student_a"]["login"]
+    post = lambda who, table, body: call(url, key, "POST", f"/rest/v1/{table}", t[who], body)[0]  # noqa: E731
+    return [
+        ("insert cannot forge thread status/dates",
+         post("student_a", "threads", {"student_id": sa, "subject": "x", "status": "closed", "created_at": "2000-01-01T00:00:00Z"}) >= 400),
+        ("insert cannot forge thread answered/updated_at",
+         post("student_a", "threads", {"student_id": sa, "subject": "x", "status": "answered", "updated_at": "2099-01-01T00:00:00Z"}) >= 400),
+        ("insert cannot backdate a message",
+         post("student_a", "messages", {"thread_id": 1, "body": "x", "created_at": "2000-01-01T00:00:00Z"}) >= 400),
+        ("insert cannot backdate an announcement",
+         post("advisor_a", "announcements", {"group_code": "TEST-1", "title": "x", "body": "x", "created_at": "2000-01-01T00:00:00Z"}) >= 400),
+    ]
+
+
+def probes_verifier_round1(url, key, acc, t, q, th_id):
+    """Probes added after the step-3 verifier REJECT (2026-11-11). Clean up what they create."""
+    out = []
+    sa, sa2 = acc["student_a"]["login"], acc["student_a2"]["login"]
+    if th_id:
+        code, _ = call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{th_id}", t["student_a"],
+                       {"created_at": "2000-01-01T00:00:00Z"})
+        out.append(("student cannot rewrite thread timestamps", code >= 400))
+        code, _ = call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{th_id}", t["student_a"], {"subject": "changed"})
+        out.append(("student cannot rewrite thread subject", code >= 400))
+        code, _ = call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{th_id}", t["advisor_a"], {"student_id": sa2})
+        out.append(("advisor cannot move a thread to another advisee", code >= 400))
+        code, _ = call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{th_id}", t["advisor_a"], {"status": "closed"})
+        out.append(("advisor closes a thread", code in (200, 204)))
+        code, _ = call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{th_id}", t["student_a"], {"status": "open"})
+        st = q("student_a", f"threads?select=status&id=eq.{th_id}")[0]["status"]
+        out.append(("student cannot reopen a closed thread", st == "closed"))
+        code, _ = call(url, key, "POST", "/rest/v1/messages", t["student_a"], {"thread_id": th_id, "body": "again"})
+        out.append(("no posting in a closed thread", code >= 400))
+        msgs = q("student_a", f"messages?select=id&thread_id=eq.{th_id}")
+        if msgs:
+            mid = msgs[0]["id"]
+            call(url, key, "PATCH", f"/rest/v1/messages?id=eq.{mid}", t["advisor_a"], {"body": "edited"})
+            call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{mid}", t["student_a"])
+            after = q("admin", f"messages?select=body&id=eq.{mid}")
+            out.append(("messages cannot be edited or deleted", len(after) == 1 and after[0]["body"] != "edited"))
+    code, th2 = call(url, key, "POST", "/rest/v1/threads?select=id", t["student_a"], {"student_id": sa, "subject": "close me"})
+    if code in (200, 201):
+        tid = th2[0]["id"]
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["student_a"], {"status": "closed"})
+        out.append(("student can close own thread", q("student_a", f"threads?select=status&id=eq.{tid}")[0]["status"] == "closed"))
+    # notes: co-advisor cannot edit or delete another advisor's note
+    code, n = call(url, key, "POST", "/rest/v1/student_notes?select=id", t["advisor_a"], {"student_id": sa, "body": "note A"})
+    if code in (200, 201):
+        nid = n[0]["id"]
+        call(url, key, "PATCH", f"/rest/v1/student_notes?id=eq.{nid}", t["advisor_a2"], {"body": "hijacked"})
+        call(url, key, "DELETE", f"/rest/v1/student_notes?id=eq.{nid}", t["advisor_a2"])
+        still = q("advisor_a", f"student_notes?select=body&id=eq.{nid}")
+        out.append(("co-advisor reads but cannot edit/delete another's note",
+                    still == [{"body": "note A"}] and len(q("advisor_a2", f"student_notes?select=id&id=eq.{nid}")) == 1))
+        call(url, key, "DELETE", f"/rest/v1/student_notes?id=eq.{nid}", t["advisor_a"])
+        out.append(("author deletes own note", q("advisor_a", f"student_notes?select=id&id=eq.{nid}") == []))
+    else:
+        out.append(("advisor writes a note", False))
+    # office hours and bookings
+    slots_a = q("student_a", "office_hours?select=id,staff_name,capacity")
+    mine = [s for s in slots_a if s["staff_name"] == "Test Advisor A" and s["capacity"] == 1]
+    out.append(("student sees only own advisors' slots", slots_a and all(s["staff_name"].startswith("Test Advisor A") for s in slots_a)))
+    if mine:
+        sid = mine[0]["id"]
+        for who in ("student_a", "student_a2"):
+            call(url, key, "DELETE", f"/rest/v1/bookings?slot_id=eq.{sid}", t[who])
+        c1, _ = call(url, key, "POST", "/rest/v1/bookings", t["student_a"], {"slot_id": sid, "student_id": sa})
+        c2, _ = call(url, key, "POST", "/rest/v1/bookings", t["student_a2"], {"slot_id": sid, "student_id": sa2})
+        out.append(("booking within capacity succeeds", c1 in (200, 201)))
+        out.append(("booking a full slot fails", c2 >= 400))
+        out.append(("slot owner sees the booking", len(q("advisor_a", f"bookings?select=id&slot_id=eq.{sid}")) == 1))
+        call(url, key, "DELETE", f"/rest/v1/bookings?slot_id=eq.{sid}", t["student_a"])
+    b_slots = q("admin", "office_hours?select=id&staff_name=eq.Test%20Advisor%20B")
+    if b_slots:
+        c, _ = call(url, key, "POST", "/rest/v1/bookings", t["student_a"], {"slot_id": b_slots[0]["id"], "student_id": sa})
+        out.append(("student cannot book another group's advisor", c >= 400))
+    emb = q("advisor_a", "students?select=id,student_private(national_id)")
+    out.append(("embedded student_private is null for advisors", emb and all(r["student_private"] is None for r in emb)))
+    c, _ = call(url, key, "POST", "/rest/v1/rpc/finish_first_login", None, {})
+    out.append(("anon cannot call finish_first_login", c >= 400))
+    return out
+
+
+def main():
+    url, key = env()
+    acc = json.load(open(os.path.join(ROOT, "private", "test_accounts.json"), encoding="utf-8"))
+    missing = [r for r, a in acc.items() if not can_sign_in(url, key, a["login"], a["password"])]
+    if missing:   # TEST fixtures were removed from the live project at launch (2026-11-12)
+        print(f"rls_test: BLOCKED - test accounts cannot sign in: {', '.join(missing)}.\n"
+              "  Point web/.env.local at a separate free dev project that has the fixtures (private/test_fixture*.sql);\n"
+              "  never re-create test accounts in the live project.")
+        return 2
+    res = probes(url, key, acc)
+    for name, ok in res:
+        print(f"{'PASS' if ok else 'FAIL'}  {name}")
+    bad = sum(not ok for _, ok in res)
+    print(f"rls_test: {len(res) - bad}/{len(res)} pass")
+    return 1 if bad else 0
+
+
+def selftest():
+    assert rows(200, [{"id": 1}]) == [{"id": 1}] and rows(401, "x") == [] and rows(200, {"a": 1}) == []
+    print("rls_test selftest ok (live probes need web/.env.local and private/test_accounts.json)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(selftest() if sys.argv[1:] == ["--selftest"] else main())

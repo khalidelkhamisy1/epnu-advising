@@ -1,0 +1,50 @@
+# Lessons
+
+## Ladder
+- **observation** - seen once. Keep it here; change nothing.
+- **pattern** - seen twice in different tasks. Look for the root cause.
+- **candidate** - a proposed upgrade: the smallest reusable change, plus the eval case that proves it. Waits for the user.
+- **confirmed** - the user approved; enforced by a named check, and the failure is an eval case.
+
+Promote only what changes future behaviour. Task-specific corrections stay with the task.
+
+## Upgrade review (after a failed run or a user correction)
+1. Do not repair the output yet. Classify the root cause: missing instruction | missing context |
+   weak skill or procedure | missing check | bad tool contract | permission | insufficient evidence | ambiguous task.
+2. Find the lesson below: new = observation; seen before = climb one rung.
+3. At candidate: propose the change (file, exact lines) and the eval case. Change nothing yet.
+4. After the user's yes: apply it, add the case to `harness/evals/`, run `harness/evals.py`, mark it confirmed.
+
+## Lessons
+
+| Lesson | Rung | Seen (date, task) | Enforced by |
+|---|---|---|---|
+| Text extraction of merged-cell PDF tables misattributes rows (coordinators looked mismatched; the rendered page showed they match) | observation | 2026-11-11, design | build_data cross-check of per-TA reports vs summary tables |
+| Groups PDF Arabic names extract broken (split letters, shifted rows); take names from the Excel sheet | observation | 2026-11-11, design | build_data takes names from Excel; gate check on names |
+| Groups PDF text carries bidi control marks; strip U+202A–U+202E before regex | observation | 2026-11-11, design | build_data `clean()` |
+| Schedule PDF cells vary (no title, title split over rows, letterless "[Group 8]", "XA: Off Semester"); survey all variants before editing the parser | observation | 2026-11-11, step 2 (edit-loop warning fired at 5 edits) | build_data raises on an incomplete session |
+| Report bullets from two sections mixed; wrapped bullet lines cut a course name | observation | 2026-11-11, step 2 | gate KPI-vs-list check; eval E006 |
+| A row-level "for update" policy without column grants lets a user rewrite every column (student reopened a closed thread, faked dates) | observation | 2026-11-11, step 3 verifier REJECT | `0004` column grants; rls_test probes |
+| In Postgres a column REVOKE does not narrow a table-level GRANT: revoke the table grant, then grant columns | observation | 2026-11-11, step 3 | migration 0004 |
+| Regex edits through shell heredoc strings turned `\b` into a backspace character | observation | 2026-11-11, harness build | use the Edit tool for regex text |
+
+## Log
+lesson | 2026-11-11 | step 1 | heredoc regex edit corrupted `\b`; use Edit tool for regex text
+lesson | 2026-11-11 | step 2 | survey every layout variant of a PDF table before writing parser fixes (edit-loop warning fired)
+lesson | 2026-11-11 | step 3 | Supabase advisor flagged API-callable security-definer helpers; keep RLS helpers in a non-exposed schema (app_private)
+lesson | 2026-11-11 | step 3 | verifier found all-column update via RLS; restrict updatable columns with column grants, test with 2 students per group
+lesson | 2026-11-11 | step 3 | INSERT needs column grants too (forged status/timestamps); lock both insert and update columns
+lesson | 2026-11-11 | step 5 | newer Chromium scrollIntoView returns a Promise; expression-body useEffect crashed React - always use braces in effects
+lesson | 2026-11-11 | step 5 | verifier: async UI state needs explicit loading/missing/error states and newest-request-wins counters; multi-row writes go through one SQL function
+lesson | 2026-11-11 | step 6 | none new; counts other users must not see (slot bookings) come from a scoped security-definer function, not a wider RLS policy
+lesson | 2026-11-11 | step 7 | test fixtures must cover every field a function reads (missing national ID on the 3rd test student failed the reset probe)
+lesson | 2026-11-11 | step 7 | owner pasted a secret key in chat; tell owners up front to set keys only in the terminal, and to rotate any key that reached a chat
+lesson | 2026-11-12 | step 4 | openpyxl ws.append on a new sheet starts at row 2 (empty row 1); a live check reading 'first row' of a table breaks for the admin, who can read all rows - filter by own user id
+lesson | 2026-11-12 | step 7 | probes that flip shared TEST state must restore it in finally; deleting auth sessions does not revoke issued JWTs (up to 1 h)
+lesson | 2026-11-12 | pre-launch | before deleting fixtures, check FKs without cascade (messages.sender, notes.author) for test-user rows inside real data; there were none
+lesson | 2026-11-12 | step 8 | PowerShell blocks npx.ps1 on this machine; use npx.cmd instead of changing the execution policy
+lesson | 2026-11-12 | post-launch review | a policy 'auth.uid() is not null' trusts anyone who can sign up; tie read policies to a profile row. Removing fixtures must also make the probe runner fail loudly (BLOCKED), not obscurely
+lesson | 2026-11-12 | post-launch | keep a free dev project for permission probes; apply each migration to dev, run rls_test, then live
+lesson | 2026-11-12 | stress test | load from one machine must reuse connections (keep-alive) or the client, not the server, is measured; Supabase /auth/v1/token is limited per IP (~30 burst) so one campus NAT throttles mass first logins - show a 429-specific message
+- 2026-11-12: an acceptance line naming two actors (other student / other advisor) needs a probe for EACH; the verifier rejected step 9 for the missing advisor half. Reuse existing accounts across groups instead of adding fixtures.
+lesson | 2026-11-13 | step 11 | Supabase sign-up rejects the internal .local login domain, so a no-profile probe account must be made with create_login + profile delete on dev; before the first commit, scan every untracked file for ID/phone/key/test-password patterns and review each hit
