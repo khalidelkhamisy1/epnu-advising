@@ -1,21 +1,52 @@
+import { useCallback, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
+import { myGroupCodes, supabase } from "../supabase";
+import { myThreads } from "../threads";
+import { usePoll } from "../usePoll";
+import Icon, { IconName } from "./Icon";
 
+interface Item { to: string; label: Key; icon: IconName; count?: number }
+
+/** Bottom tab bar on small screens, side navigation from 960px. Four places per role; everything else lives in "More". */
 export default function Nav() {
   const { t } = useI18n();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const [count, setCount] = useState(0);
+  const student = profile?.role === "student";
+
+  // badge: unread replies for a student, requests that need a reply for an advisor (own groups only)
+  const refresh = useCallback(async () => {
+    if (!profile) return;
+    if (student) {
+      const list = await myThreads(session?.user.id, 100);
+      if (list) setCount(list.filter((x) => x.unread).length);
+      return;
+    }
+    const codes = await myGroupCodes(profile.staff_name);
+    if (!codes.length) return setCount(0);
+    const { count: n } = await supabase.from("threads").select("id, students!inner(group_code)", { count: "exact", head: true })
+      .eq("status", "open").in("students.group_code", codes);
+    setCount(n ?? 0);
+  }, [profile?.user_id, student]);
+  useEffect(() => { refresh(); }, [refresh]);
+  usePoll(refresh, 15000);
   if (!profile) return null;
-  const items: [string, Key][] =
-    profile.role === "student"
-      ? [["/", "navHome"], ["/my-courses", "navMyCourses"], ["/office-hours", "navOfficeHours"]]
-      : [["/", "navInbox"], ["/group", "navGroup"], ["/duties", "navDuties"], ["/office-hours", "navOfficeHours"],
-         ...(profile.role === "admin" ? ([["/admin", "navAdmin"]] as [string, Key][]) : [])];
+
+  const items: Item[] = student
+    ? [{ to: "/", label: "navHome", icon: "home" }, { to: "/requests", label: "navRequests", icon: "inbox", count },
+       { to: "/office-hours", label: "navOfficeHours", icon: "calendar" }, { to: "/more", label: "navMore", icon: "menu" }]
+    : [{ to: "/", label: "navInbox", icon: "inbox", count }, { to: "/group", label: "navGroup", icon: "users" },
+       { to: "/office-hours", label: "navOfficeHours", icon: "calendar" }, { to: "/more", label: "navMore", icon: "menu" }];
+
   return (
-    <nav className="tabs" aria-label="Main">
-      {items.map(([to, key]) => (
-        <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `tab${isActive ? " active" : ""}`}>
-          {t(key)}
+    <nav className="tabbar" aria-label="Main">
+      {items.map((it) => (
+        <NavLink key={it.to} to={it.to} end={it.to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>
+          <span className="ico"><Icon name={it.icon} /></span>
+          <span>{t(it.label)}</span>
+          {!!it.count && <span className="count" aria-label={`${it.count}`}>{it.count > 99 ? "99+" : it.count}</span>}
         </NavLink>
       ))}
     </nav>

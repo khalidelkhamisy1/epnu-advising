@@ -1,31 +1,31 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useI18n } from "../i18n";
+import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
+import Icon from "./Icon";
 
 type SessionType = "lecture" | "section" | "lab";
-interface Row { course: string; type: SessionType; week: number }
+interface Row { course: string; type: SessionType; week: number | null }
 const WEEKS = Array.from({ length: 15 }, (_, i) => i + 1);
 const TYPES: SessionType[] = ["lecture", "section", "lab"];
 
 /** Absence (course + type + week rows) or midterm regrade (course rows) + one comment -> one thread.
  *  Courses are the student's registered ones (0013); the server checks them again. */
-export default function RequestForm({ kind, onSent }: { kind: "absence" | "regrade"; onSent: () => void }) {
+export default function RequestForm({ kind, onSent }: { kind: "absence" | "regrade"; onSent: (id?: number) => void }) {
   const { t } = useI18n();
   const [courses, setCourses] = useState<string[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const fresh = (names: string[]): Row[] => (names.length ? [{ course: names[0], type: "lecture", week: 1 }] : []);
+  const blank = (c: string): Row => ({ course: c, type: "lecture", week: null });
 
   useEffect(() => {
-    setErr("");
     supabase.from("student_courses").select("courses(name)").then(({ data, error }) => {
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setRows(fresh(names));
+      setRows(names.length ? [blank(names[0])] : []);
     });
   }, [kind]);
 
@@ -35,63 +35,70 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | "regra
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!rows.length || !body.trim()) return;
+    if (kind === "absence" && rows.some((r) => r.week === null)) return setErr(t("weekPick"));
     if (new Set(rows.map(key)).size !== rows.length) return setErr(t("duplicateRow"));
     setBusy(true);
     setErr("");
-    const { error } = kind === "absence"
+    const { data, error } = kind === "absence"
       ? await supabase.rpc("start_absence", { p_items: rows, p_body: body.trim() })
       : await supabase.rpc("start_regrade", { p_courses: rows.map((r) => r.course), p_body: body.trim() });
-    if (error) setErr(t("error"));          // keep what the student chose and typed
-    else {
-      setBody("");
-      setRows(fresh(courses ?? []));
-      onSent();
-    }
     setBusy(false);
+    if (error) return setErr(t("error"));          // keep what the student chose and typed
+    onSent(typeof data === "number" ? data : undefined);
   }
 
-  if (courses === null) return err ? <div className="error" role="alert">{err}</div> : <p className="muted">{t("loading")}</p>;
-  if (!courses.length) return <p className="muted">{t("noRegistered")} <Link to="/my-courses">{t("navMyCourses")}</Link></p>;
+  if (courses === null) return err ? <div className="error" role="alert">{err}</div> : <div className="skeleton" style={{ height: 180 }} />;
+  if (!courses.length) return <p className="notice">{t("noRegistered")} <Link to="/my-courses">{t("navMyCourses")}</Link></p>;
   const max = kind === "absence" ? 30 : 20;
   return (
     <form onSubmit={send} className="stack">
       {rows.map((r, i) => (
-        <div key={i} className={`absence-row${kind === "regrade" ? " single" : ""}`}>
+        <fieldset key={i} className="req-row" style={{ margin: 0 }}>
+          <div className="req-row-head">
+            <b>{t("rowN")} {i + 1}</b>
+            {rows.length > 1 && (
+              <button type="button" className="btn ghost small" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
+                <Icon name="x" size={16} />{t("removeRow")}
+              </button>
+            )}
+          </div>
           <label>{t("absenceCourse")}
-            <select value={r.course} onChange={(e) => set(i, { course: e.target.value })}>
+            <select value={r.course} onChange={(e) => set(i, { course: e.target.value })} dir="ltr">
               {courses.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
           {kind === "absence" && (
             <>
-              <label>{t("absenceType")}
-                <select value={r.type} onChange={(e) => set(i, { type: e.target.value as SessionType })}>
-                  {TYPES.map((ty) => <option key={ty} value={ty}>{t(ty)}</option>)}
-                </select>
-              </label>
-              <label>{t("absenceWeek")}
-                <select value={r.week} onChange={(e) => set(i, { week: Number(e.target.value) })}>
-                  {WEEKS.map((w) => <option key={w} value={w}>{w}</option>)}
-                </select>
-              </label>
+              <div className="stack" style={{ gap: 6 }}>
+                <span className="field-label" id={`type-${i}`}>{t("absenceType")}</span>
+                <div className="segmented" role="group" aria-labelledby={`type-${i}`}>
+                  {TYPES.map((ty) => (
+                    <button type="button" key={ty} aria-pressed={r.type === ty} onClick={() => set(i, { type: ty })}>{t(ty === "section" ? "sectionType" : (ty as Key))}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="stack" style={{ gap: 6 }}>
+                <span className="field-label" id={`week-${i}`}>{t("absenceWeek")}{r.week ? ` · ${r.week}` : ""}</span>
+                <div className="week-grid" role="group" aria-labelledby={`week-${i}`}>
+                  {WEEKS.map((w) => (
+                    <button type="button" key={w} aria-pressed={r.week === w} onClick={() => set(i, { week: w })}>{w}</button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
-          {rows.length > 1 && (
-            <button type="button" className="btn ghost small" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
-              {t("removeRow")}
-            </button>
-          )}
-        </div>
+        </fieldset>
       ))}
       {rows.length < max && (
-        <button type="button" className="btn ghost small"
-          onClick={() => setRows((rs) => [...rs, { ...rs[rs.length - 1] }])}>{t("addRow")}</button>
+        <button type="button" className="btn block" onClick={() => setRows((rs) => [...rs, { ...rs[rs.length - 1], week: null }])}>
+          <Icon name="plus" />{t("addRow")}
+        </button>
       )}
       <label>{t(kind === "absence" ? "absenceComment" : "regradeComment")}
-        <textarea value={body} maxLength={5000} rows={3} onChange={(e) => setBody(e.target.value)} required dir="auto" />
+        <textarea value={body} maxLength={5000} rows={4} onChange={(e) => setBody(e.target.value)} required dir="auto" />
       </label>
       {err && <div className="error" role="alert">{err}</div>}
-      <button className="btn primary" disabled={busy}>{t("send")}</button>
+      <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
     </form>
   );
 }

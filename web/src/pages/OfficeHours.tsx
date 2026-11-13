@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
+import Icon from "../components/Icon";
 import { useAuth } from "../auth";
-import { cairoToISO, fmtDate, fmtTime, useI18n } from "../i18n";
+import { cairoToISO, fmtTime, TZ, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 
 interface Slot { id: number; staff_name: string; starts_at: string; ends_at: string; location: string | null; capacity: number }
@@ -11,8 +12,24 @@ async function availability(): Promise<Record<number, number>> {
   return Object.fromEntries(((data as { slot_id: number; booked: number }[]) ?? []).map((r) => [r.slot_id, Number(r.booked)]));
 }
 
-const timeRange = (s: Slot, lang: "ar" | "en") =>
-  `${fmtDate(s.starts_at, lang)} – ${fmtTime(s.ends_at, lang)}`;
+/** Calendar-leaf date block + who / when / where: the same head for the student and the advisor view. */
+function SlotHead({ s, lang, who = true }: { s: Slot; lang: "ar" | "en"; who?: boolean }) {
+  const loc = lang === "ar" ? "ar-EG" : "en-GB";
+  const part = (o: Intl.DateTimeFormatOptions) => new Date(s.starts_at).toLocaleDateString(loc, { ...o, timeZone: TZ });
+  return (
+    <div className="slot-head">
+      <div className="slot-date" aria-hidden="true">
+        <span>{part({ weekday: "short" })}</span><b>{part({ day: "numeric" })}</b><span>{part({ month: "short" })}</span>
+      </div>
+      <div className="slot-info">
+        {who && <b className="slot-who">{s.staff_name}</b>}
+        <span className="sr-only">{part({ weekday: "long", day: "numeric", month: "long" })}</span>
+        <span className="slot-line"><Icon name="clock" size={16} /><time>{fmtTime(s.starts_at, lang)} – {fmtTime(s.ends_at, lang)}</time></span>
+        {s.location && <span className="slot-line"><Icon name="pin" size={16} /><span dir="auto">{s.location}</span></span>}
+      </div>
+    </div>
+  );
+}
 
 /** Advisor: create and remove own slots, see who booked. */
 export function AdvisorOfficeHours() {
@@ -79,21 +96,22 @@ export function AdvisorOfficeHours() {
       </section>
       <section className="card">
         <h3>{t("mySlots")}</h3>
-        {slots.length === 0 ? <p className="muted">{t("noSlots")}</p> : slots.map((s) => {
+        {slots.length === 0 ? <p className="muted">{t("noSlots")}</p> : <div className="slots">{slots.map((s) => {
           const mine = bookings.filter((b) => b.slot_id === s.id);
           return (
-            <article key={s.id} className="ann">
-              <div className="row between">
-                <strong>{timeRange(s, lang)}</strong>
-                <button className="btn ghost small" onClick={() => remove(s.id)}>{t("delete")}</button>
+            <article key={s.id} className="slot">
+              <div className="row between" style={{ alignItems: "flex-start" }}>
+                <SlotHead s={s} lang={lang} who={false} />
+                <span className={`badge ${mine.length >= s.capacity ? "closed" : "answered"}`}><Icon name="users" size={14} />{mine.length}/{s.capacity}</span>
               </div>
-              <span className="muted" dir="auto">{s.location ?? ""} · {t("booked")} {mine.length}/{s.capacity}</span>
-              <ul className="plain">{mine.map((b) => (
-                <li key={b.id}><span dir="ltr">{b.student_id}</span> {b.students?.name}{b.note && <span className="muted" dir="auto"> — {b.note}</span>}</li>
-              ))}</ul>
+              {mine.length > 0 && <ul className="slot-people">{mine.map((b) => (
+                <li key={b.id}><b>{b.students?.name ?? b.student_id}</b> <span className="muted" dir="ltr">{b.student_id}</span>
+                  {b.note && <div className="muted" dir="auto">{b.note}</div>}</li>
+              ))}</ul>}
+              <button className="btn ghost small danger" onClick={() => remove(s.id)}><Icon name="x" size={16} />{t("delete")}</button>
             </article>
           );
-        })}
+        })}</div>}
       </section>
     </div>
   );
@@ -138,33 +156,33 @@ export function StudentOfficeHours() {
   }
 
   return (
-    <div className="card wide">
-      <h2>{t("advisorSlots")}</h2>
+    <div className="page">
+      <div className="page-head"><h1>{t("advisorSlots")}</h1></div>
       {err && <div className="error" role="alert">{err}</div>}
-      {slots.length === 0 ? <p className="muted">{t("noSlots")}</p> : slots.map((s) => {
+      {slots.length === 0 ? (
+        <div className="card empty"><span className="ico"><Icon name="calendar" size={26} /></span><b>{t("noSlots")}</b></div>
+      ) : <div className="slots">{slots.map((s) => {
         const my = mine.find((b) => b.slot_id === s.id);
         const left = s.capacity - (booked[s.id] ?? 0);
         return (
-          <article key={s.id} className="ann">
-            <div className="row between">
-              <div>
-                <strong>{s.staff_name}</strong> · {timeRange(s, lang)}
-                <div className="muted" dir="auto">{s.location ?? ""} {!my && <>· {left > 0 ? `${left} ${t("places")}` : t("full")}</>}</div>
-              </div>
-              {my ? (
-                <div className="row"><span className="badge answered">{t("myBooking")}</span>
-                  <button className="btn ghost small" onClick={() => cancel(my.id)}>{t("cancelBooking")}</button></div>
-              ) : (
-                <div className="row">
-                  <input className="search" placeholder={t("noteOptional")} aria-label={t("noteOptional")} maxLength={500}
-                    value={note[s.id] ?? ""} onChange={(e) => setNote({ ...note, [s.id]: e.target.value })} />
-                  <button className="btn primary small" disabled={left <= 0} onClick={() => book(s)}>{t("book")}</button>
-                </div>
-              )}
+          <article key={s.id} className={`slot card${my ? " mine" : ""}`}>
+            <div className="row between" style={{ alignItems: "flex-start" }}>
+              <SlotHead s={s} lang={lang} />
+              {my ? <span className="badge answered"><Icon name="check" size={14} />{t("myBooking")}</span>
+                : <span className={`badge ${left > 0 ? "needs" : "closed"}`}><Icon name="users" size={14} />{left === 1 ? t("placeOne") : left > 0 ? `${left} ${t("places")}` : t("full")}</span>}
             </div>
+            {my ? (
+              <button className="btn block danger" onClick={() => cancel(my.id)}><Icon name="x" size={18} />{t("cancelBooking")}</button>
+            ) : left > 0 && (
+              <div className="slot-book">
+                <input placeholder={t("noteOptional")} aria-label={t("noteOptional")} maxLength={500} dir="auto"
+                  value={note[s.id] ?? ""} onChange={(e) => setNote({ ...note, [s.id]: e.target.value })} />
+                <button className="btn primary" onClick={() => book(s)}><Icon name="calendar" size={18} />{t("book")}</button>
+              </div>
+            )}
           </article>
         );
-      })}
+      })}</div>}
     </div>
   );
 }

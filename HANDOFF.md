@@ -56,7 +56,7 @@ Never paste a secret key into any AI chat; set it in the terminal only (`$env:SU
 6. Step 8 deploy (owner's yes first): Vercel Hobby, root `web/`, build `npm run build`, output `dist/`,
    env vars `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`; add an SPA rewrite (all paths → `/index.html`);
    in Supabase Auth settings set the Site URL to the live URL. Then a one-page guide for admin / advisors / students.
-7. Owner items: national IDs for 24311310 and 25311201 (inactive until then — the admin page cannot add a national ID; insert into `student_private` + create the login with SQL);
+7. Owner items: DONE 2026-11-13 - 24311310 deleted by the owner (see memory/removed-students.md), 25311201 national ID added and login created. Previously: national IDs for 24311310 and 25311201 (inactive until then — the admin page cannot add a national ID; insert into `student_private` + create the login with SQL);
    TA for 4 lab sessions without a TA (General Microbiology X1–X4, Third Year, Saturday) — admin → Duties.
 
 ## How to run / check

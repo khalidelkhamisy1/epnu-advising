@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { StatusBadge } from "../components/Layout";
+import Icon from "../components/Icon";
+import RequestList from "../components/RequestList";
 import { useAuth } from "../auth";
-import { fmtDate, useI18n } from "../i18n";
+import { Key, useI18n } from "../i18n";
+import { withUnread } from "../threads";
 import { EXPORT_LIMIT, exportRequests } from "../exportCsv";
 import { myGroupCodes, supabase, Thread } from "../supabase";
 import { usePoll } from "../usePoll";
@@ -12,9 +13,9 @@ const PAGE = 100;
 /** scope "mine": threads of the groups this staff member advises (also for the admin, who can read everything).
  *  scope "all": admin view of every thread, with a group filter and paging. */
 export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all" }) {
-  const { t, lang } = useI18n();
-  const { profile } = useAuth();
-  const [threads, setThreads] = useState<Thread[]>([]);
+  const { t } = useI18n();
+  const { profile, session } = useAuth();
+  const [threads, setThreads] = useState<Thread[] | null>(null);
   const [filter, setFilter] = useState<"all" | Thread["status"]>("open");
   const [groups, setGroups] = useState<string[]>([]);
   const [group, setGroup] = useState("");
@@ -48,7 +49,9 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     setErr(!!error);
     const list = (data as Thread[]) ?? [];
     setMore(list.length > pages * PAGE);
-    setThreads(list.slice(0, pages * PAGE));
+    const page = await withUnread(list.slice(0, pages * PAGE), session?.user.id);
+    if (my !== seq.current) return;
+    setThreads(page);
     setLoading(false);
   }
   useEffect(() => { load(); }, [filter, kind, group, pages, scope, profile?.staff_name]);
@@ -66,50 +69,47 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     }
   }
 
+  const statuses: { k: "open" | "answered" | "closed" | "all"; label: Key }[] =
+    [{ k: "open", label: "stOpenAdvisor" }, { k: "answered", label: "answered" }, { k: "closed", label: "closed" }, { k: "all", label: "all" }];
+  const kinds: { k: typeof kind; label: Key }[] =
+    [{ k: "all", label: "kindAll" }, { k: "absence", label: "kindAbsence" }, { k: "regrade", label: "kindRegrade" }, { k: "question", label: "kindQuestion" }];
   return (
-    <div className="card wide">
-      <div className="thread-head">
-        <h2>{t("inbox")}{groups.length > 0 && scope === "mine" && <span className="muted"> · {groups.join(", ")}</span>}</h2>
-        <div className="row">
-          {scope === "all" && (
-            <select aria-label={t("group")} value={group} onChange={(e) => { setGroup(e.target.value); setPages(1); }}>
-              <option value="">{t("all")}</option>
-              {groups.map((g) => <option key={g}>{g}</option>)}
-            </select>
-          )}
-          {(["open", "answered", "closed", "all"] as const).map((f) => (
-            <button key={f} className={`btn small ${filter === f ? "primary" : "ghost"}`} onClick={() => { setFilter(f); setPages(1); }}>{t(f)}</button>
+    <div className="page">
+      <div className="page-head">
+        <h1>{scope === "all" ? t("adminThreads") : t("inbox")}</h1>
+        <button className="icon-btn" onClick={() => load()} aria-label={t("refresh")} style={{ color: "var(--navy)" }}><Icon name="refresh" /></button>
+      </div>
+      {scope === "mine" && groups.length > 0 && <p className="hint">{t("group")}: {groups.join(" · ")}</p>}
+      <div className="segmented" role="group" aria-label={t("inbox")}>
+        {statuses.map((s) => (
+          <button key={s.k} aria-pressed={filter === s.k} onClick={() => { setFilter(s.k); setPages(1); }}>{t(s.label)}</button>
+        ))}
+      </div>
+      <div className="row between">
+        <div className="chips" role="group" aria-label={t("typeFilter")}>
+          {kinds.map((k) => (
+            <button key={k.k} className="chip" aria-pressed={kind === k.k} onClick={() => { setKind(k.k); setPages(1); }}>{t(k.label)}</button>
           ))}
-          <button className="btn ghost small" onClick={() => load()}>{t("refresh")}</button>
         </div>
-      </div>
-      <div className="row">
-        <select aria-label={t("kindAll")} value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setPages(1); }}>
-          <option value="all">{t("kindAll")}</option>
-          <option value="question">{t("kindQuestion")}</option>
-          <option value="absence">{t("kindAbsence")}</option>
-          <option value="regrade">{t("kindRegrade")}</option>
-        </select>
-        {(kind === "absence" || kind === "regrade") && (
-          <button className="btn ghost small" onClick={() => exportKind(kind)}>{t("exportCsv")}</button>
+        {scope === "all" && (
+          <select aria-label={t("group")} value={group} onChange={(e) => { setGroup(e.target.value); setPages(1); }} style={{ width: "auto" }}>
+            <option value="">{t("all")}</option>
+            {groups.map((g) => <option key={g}>{g}</option>)}
+          </select>
         )}
-        <span className="muted small-note">{t("retentionNote")}</span>
       </div>
-      {note && <p className="muted">{note}</p>}
-      {err && <div className="error" role="alert">{t("error")}</div>}
-      {loading ? <p className="muted">{t("loading")}</p> : threads.length === 0 ? <p className="muted">{t("noThreads")}</p> : (
-        <ul className="list">
-          {threads.map((th) => (
-            <li key={th.id}>
-              <Link to={`/thread/${th.id}`} className="list-link">
-                <span className="list-title" dir="auto">{th.subject}<span className="muted"> — {th.students?.name} ({th.student_id})</span></span>
-                <span className="list-meta"><StatusBadge status={th.status} /> {fmtDate(th.updated_at, lang)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {(kind === "absence" || kind === "regrade") && (
+        <button className="btn" onClick={() => exportKind(kind)}><Icon name="download" />{t("exportCsv")}</button>
       )}
-      {more && <button className="btn ghost" onClick={() => setPages(pages + 1)}>{t("loadMore")}</button>}
+      {note && <p className="notice">{note}</p>}
+      {err && <div className="error" role="alert">{t("error")}</div>}
+      <section className="card flush">
+        <RequestList threads={loading ? null : threads} empty={
+          <div className="empty"><span className="ico"><Icon name="check" size={26} /></span>
+            <b>{t("inboxEmpty")}</b><span>{t("inboxEmptyHint")}</span></div>} />
+      </section>
+      {more && <button className="btn block" onClick={() => setPages(pages + 1)}>{t("loadMore")}</button>}
+      <p className="hint">{t("retentionNote")}</p>
     </div>
   );
 }

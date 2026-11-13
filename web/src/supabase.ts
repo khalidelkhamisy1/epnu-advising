@@ -24,10 +24,12 @@ export interface Thread {
   student_id: string;
   subject: string;
   status: "open" | "answered" | "closed";
-  kind?: "question" | "absence";
+  kind?: "question" | "absence" | "regrade";
   created_at: string;
   updated_at: string;
-  students?: { name: string | null } | null;
+  last_sender?: string | null;
+  students?: { name: string | null; group_code?: string } | null;
+  unread?: boolean;
 }
 export interface Message {
   id: number;

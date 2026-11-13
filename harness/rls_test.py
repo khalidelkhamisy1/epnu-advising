@@ -114,6 +114,36 @@ def probes(url, key, acc):
     out += probes_step10(url, key, acc, t, q)
     out += probes_step11(url, key, acc, t, q)
     out += probes_no_profile(t, q)
+    out += probes_step13(url, key, acc, t, q)
+    return out
+
+
+def probes_step13(url, key, acc, t, q):
+    """0017: only the admin deletes a message or a whole conversation; a deleted thread takes its rows with it."""
+    out = []
+    cs = q("student_a", "student_courses?select=courses(name)")
+    name = cs[0]["courses"]["name"] if cs else None
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_absence", t["student_a"],
+                  {"p_items": [{"course": name, "type": "lab", "week": 7}], "p_body": "rls_test delete me"})
+    if c != 200 or not isinstance(tid, int):
+        return [("step-13 setup: student sends a request", False)]
+    call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": tid, "body": "reply to delete"})
+    mids = [m["id"] for m in q("admin", f"messages?select=id&thread_id=eq.{tid}&order=id")]
+    for who in ("student_a", "advisor_a", "student_b"):
+        call(url, key, "DELETE", f"/rest/v1/messages?thread_id=eq.{tid}", t[who])
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t[who])
+    call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", None)
+    out.append(("only the admin can delete messages", len(q("admin", f"messages?select=id&thread_id=eq.{tid}")) == len(mids) == 2))
+    out.append(("only the admin can delete a conversation", len(q("admin", f"threads?select=id&id=eq.{tid}")) == 1))
+    call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{mids[-1]}", t["admin"])
+    left = [m["id"] for m in q("admin", f"messages?select=id&thread_id=eq.{tid}")]
+    out.append(("admin deletes one message, the other stays", left == mids[:1]))
+    st = q("student_a", f"threads?select=status&id=eq.{tid}")
+    out.append(("deleting the advisor's reply puts the thread back to waiting", bool(st) and st[0]["status"] == "open"))
+    call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
+    out.append(("admin deletes a conversation with its messages and rows",
+                q("admin", f"threads?select=id&id=eq.{tid}") == [] and q("admin", f"messages?select=id&thread_id=eq.{tid}") == []
+                and q("admin", f"absence_items?select=id&thread_id=eq.{tid}") == []))
     return out
 
 
@@ -386,7 +416,21 @@ def probes_verifier_round1(url, key, acc, t, q, th_id):
     if code in (200, 201):
         tid = th2[0]["id"]
         call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["student_a"], {"status": "closed"})
-        out.append(("student can close own thread", q("student_a", f"threads?select=status&id=eq.{tid}")[0]["status"] == "closed"))
+        out.append(("student cannot close a thread (0016: advisors only)", q("student_a", f"threads?select=status&id=eq.{tid}")[0]["status"] != "closed"))
+        # 0016 unread tracking: mark_thread_read only on a thread the caller can see; reads are private
+        rpc = lambda who, tid_: call(url, key, "POST", "/rest/v1/rpc/mark_thread_read", t.get(who), {"p_thread_id": tid_})[0]  # noqa: E731
+        out.append(("student marks own thread read", rpc("student_a", tid) in (200, 204)))
+        out.append(("other student cannot mark it read", rpc("student_b", tid) >= 400))
+        out.append(("own advisor marks it read", rpc("advisor_a", tid) in (200, 204)))
+        out.append(("reads are private to each user", len(q("student_a", f"thread_reads?select=user_id&thread_id=eq.{tid}")) == 1))
+        out.append(("reads cannot be written directly",
+                    call(url, key, "POST", "/rest/v1/thread_reads", t["student_b"], {"thread_id": tid})[0] >= 400))
+        call(url, key, "POST", "/rest/v1/messages", t["student_a"], {"thread_id": tid, "body": "hi"})
+        ls = q("student_a", f"threads?select=last_sender&id=eq.{tid}")
+        out.append(("last_sender follows the newest message", bool(ls) and ls[0]["last_sender"] is not None))
+        out.append(("last_sender cannot be set by users",
+                    call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"last_sender": None})[0] >= 400
+                    or q("student_a", f"threads?select=last_sender&id=eq.{tid}")[0]["last_sender"] is not None))
     # notes: co-advisor cannot edit or delete another advisor's note
     code, n = call(url, key, "POST", "/rest/v1/student_notes?select=id", t["advisor_a"], {"student_id": sa, "body": "note A"})
     if code in (200, 201):

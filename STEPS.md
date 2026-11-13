@@ -94,10 +94,26 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** existing live students will all see the course screen on their next visit (intended)
 
-- [ ] **11. Advisor tools, 30-day cleanup, installable app, live refresh, push notifications**
+- [x] **11. Advisor tools, 30-day cleanup, installable app, live refresh, push notifications** (2026-11-13: verifier ACCEPT after 2 REJECTs for missing real-device / Excel evidence; rls_test 119/119; 0014+0015 + Edge Function live; deployed)
   - **Deliverable:** advisor inbox filter by request type + CSV export (Excel) of absence / regrade rows; threads with no activity for 30 days are deleted daily (pg_cron); the site installs as an app (manifest + service worker) and the browser can save the login; open lists and threads refresh every 5 s while visible; Web Push to the advisor(s) when a student writes and to the student when staff reply, also when the app is closed (Edge Function `push`, keys kept in Supabase Vault)
   - **Non-goals:** new request types, unread counters, e-mail/SMS, paid services
   - **Acceptance:** migration on dev first; `rls_test.py` passes with new probes (push subscriptions: own only, written only through functions; push config / recipients / purge not callable by users); build passes; gate 0; manual run on dev: CSV opens with Arabic text, a push arrives for a new reply, the app installs; a 31-day-old test thread is purged and a fresh one is kept
   - **Needs approval:** applying the migration to live; deploying the Edge Function to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:**
+
+- [x] **12. Mobile-first redesign (impeccable; canon direction, quality bar Google Classroom + WhatsApp)**
+  - **Deliverable:** new design system (navy from the logos, 44px targets, icon set); app shell with bottom tab bar on phones and side navigation on laptops; student home (greeting, one "new request" action, latest requests, announcements); "My requests" list; two-step new request (type cards, then form with a 15-cell week grid; course picker only when needed); WhatsApp-style thread page; advisor inbox with status segments, type chips, export; "More" page (courses / duties / admin, install, notifications, language, sign out); unread dots; only advisors close a conversation (0016)
+  - **Non-goals:** new request types, admin page redesign beyond the shared styles, office-hours redesign beyond the shared styles
+  - **Acceptance:** migration 0016 on dev first; `rls_test.py` passes with the 0016 probes; build passes; gate 0; impeccable detector clean; checked at 375px and 1280px on dev (student home, new absence request, requests list, thread, advisor inbox, More); impeccable finish review; DESIGN.md written
+  - **Needs approval:** applying 0016 to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** 2026-11-13 UI verifier ACCEPT (after 1 REJECT: tap targets 36/40px -> 44px); detector clean; DESIGN.md written; UI deployed to live (works without 0016: no unread dots yet, student close hidden in UI). DONE 2026-11-13: owner applied 0016 by hand in the SQL editor (live first by mistake, then dev); rls_test 126/126 on dev incl. 7 new 0016 probes; unread dot + tab badge appear on a reply and clear after opening the thread (checked on dev).
+
+- [ ] **13. Admin deletes messages and conversations**
+  - **Deliverable:** the admin can delete one message (button on each bubble) or a whole conversation (thread menu), each after a confirmation; nobody else can delete
+  - **Non-goals:** students or advisors deleting, undo / trash, bulk delete
+  - **Acceptance:** migration 0017 on dev first; `rls_test.py` passes with new probes (student, advisor, other student and anon cannot delete; admin deletes one message; admin deletes a conversation and its messages and rows go with it); build passes; gate 0; manual run on dev
+  - **Needs approval:** applying 0017 to live; deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:**

@@ -1,16 +1,23 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { StatusBadge } from "../components/Layout";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import Icon from "../components/Icon";
+import { StatusBadge, TypeTag } from "../components/Layout";
 import { useAuth } from "../auth";
-import { fmtDate, useI18n } from "../i18n";
+import { fmtTime, Key, TZ, useI18n } from "../i18n";
 import { Message, supabase, Thread } from "../supabase";
+import { markRead, subjectText } from "../threads";
+import { usePoll } from "../usePoll";
 
 interface AbsenceItem { course: string; session_type: "lecture" | "section" | "lab"; week: number }
 
+/** A request as a conversation (WhatsApp is the bar): sticky header, folded request details, day-grouped bubbles,
+ *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
 export default function ThreadPage() {
   const { id } = useParams();
   const { t, lang } = useI18n();
   const { session, profile } = useAuth();
+  const loc = useLocation();
+  const nav = useNavigate();
   const [thread, setThread] = useState<Thread | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [msgs, setMsgs] = useState<Message[]>([]);
@@ -19,9 +26,14 @@ export default function ThreadPage() {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);               // poll and send can overlap: only the newest load writes
+  const seenCount = useRef(-1);        // mark read once per new message, outside any state updater
   const isStudent = profile?.role === "student";
+  const isAdmin = profile?.role === "admin";
+  const me = session?.user.id;
 
   async function load() {
     const my = ++seq.current;
@@ -35,27 +47,22 @@ export default function ThreadPage() {
     if (my !== seq.current) return;
     if (th.error || m.error || ab.error || rg.error) return setState((s) => (s === "ok" ? s : "error"));
     if (!th.data) return setState("missing");
+    const list = (m.data as Message[]) ?? [];
     setThread(th.data as Thread);
-    setMsgs((m.data as Message[]) ?? []);
+    if (list.length !== seenCount.current) { seenCount.current = list.length; markRead(tid); }
+    setMsgs(list);
     setAbsence((ab.data as AbsenceItem[]) ?? []);
     setRegrade(((rg.data as { course: string }[]) ?? []).map((r) => r.course));
     setState("ok");
   }
 
-  useEffect(() => {
-    setState("loading");
-    load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [id]);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" }); // braces: newer browsers return a Promise here, React needs void
-  }, [msgs.length]);
+  useEffect(() => { setState("loading"); setMsgs([]); seenCount.current = -1; load(); }, [id]);
+  usePoll(load);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
+  useEffect(() => { if (toast) { const h = setTimeout(() => setToast(false), 4000); return () => clearTimeout(h); } }, [toast]);
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
     if (!body.trim()) return;
     setBusy(true);
     setErr("");
@@ -67,77 +74,121 @@ export default function ThreadPage() {
   }
 
   async function setStatus(status: Thread["status"]) {
-    if (status === "closed" && isStudent && !window.confirm(t("confirmClose"))) return;
+    setMenu(false);
+    if (status === "closed" && !window.confirm(t("confirmClose"))) return;
     const { error } = await supabase.from("threads").update({ status }).eq("id", Number(id));
     if (error) setErr(t("error"));
     await load();
   }
 
-  const back = <Link to="/" className="btn ghost small">{t("back")}</Link>;
-  if (state === "loading") return <div className="card">{t("loading")}</div>;
-  if (state === "missing") return <div className="card stack">{back}<p>{t("notFound")}</p></div>;
+  // admin only (0017); the server refuses everyone else
+  async function deleteMessage(mid: number) {
+    if (!window.confirm(t("confirmDeleteMessage"))) return;
+    const { data, error } = await supabase.from("messages").delete().eq("id", mid).select("id");
+    if (error || !data?.length) setErr(t("error"));
+    await load();
+  }
+
+  async function deleteThread() {
+    setMenu(false);
+    if (!window.confirm(t("confirmDeleteThread"))) return;
+    const { data, error } = await supabase.from("threads").delete().eq("id", Number(id)).select("id");
+    if (error || !data?.length) return setErr(t("error"));
+    nav("/", { replace: true });
+  }
+
+  const backTo = isStudent ? "/requests" : "/";
+  const back = <Link to={backTo} className="icon-btn" aria-label={t("back")}><Icon name="back" className="back-ico" /></Link>;
+  if (state === "loading")
+    return <div className="thread-page"><div className="skeleton" style={{ height: 56 }} /><div className="skeleton" style={{ height: 240 }} /></div>;
+  if (state === "missing") return <div className="page"><div className="page-head">{back}</div><div className="empty"><b>{t("notFound")}</b></div></div>;
   if (state === "error" || !thread)
     return (
-      <div className="card stack">
-        {back}
+      <div className="page">
+        <div className="page-head">{back}</div>
         <div className="error" role="alert">{t("error")}</div>
         <button className="btn primary" onClick={load}>{t("retry")}</button>
       </div>
     );
-  const who = (m: Message) => (m.sender === session?.user.id ? t("me") : isStudent ? t("advisor") : t("student"));
+
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
+  const today = day(new Date().toISOString());
+  const yest = day(new Date(Date.now() - 864e5).toISOString());
+  const dayLabel = (iso: string) => {
+    const d = day(iso);
+    return d === today ? t("today") : d === yest ? t("yesterday")
+      : new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", timeZone: TZ });
+  };
+  const who = () => (isStudent ? t("advisor") : t("student"));
+  const title = isStudent ? subjectText(thread, lang) : (thread.students?.name ?? thread.student_id);
 
   return (
-    <div className="card wide thread">
-      <div className="thread-head">
+    <div className="thread-page">
+      <header className="thread-head">
         {back}
-        <div>
-          <h2 dir="auto">{thread.subject}</h2>
-          <p className="muted">
-            {!isStudent && <>{thread.students?.name} · {thread.student_id} · </>}
-            <StatusBadge status={thread.status} />
-          </p>
+        <div className="grow">
+          <h2 dir="auto">{title}</h2>
+          <div className="meta"><TypeTag kind={thread.kind} />{!isStudent && <span dir="auto">{thread.student_id}</span>}<StatusBadge status={thread.status} /></div>
         </div>
-        <div className="row">
-          {thread.status !== "closed" && <button className="btn ghost small" onClick={() => setStatus("closed")}>{t("closeThread")}</button>}
-          {!isStudent && thread.status === "closed" && <button className="btn ghost small" onClick={() => setStatus("open")}>{t("reopen")}</button>}
-        </div>
-      </div>
-      {absence.length > 0 && (
-        <div className="table-wrap">
-          <h3>{t("absenceRows")}</h3>
-          <table className="table">
-            <thead><tr><th>{t("absenceCourse")}</th><th>{t("absenceType")}</th><th>{t("absenceWeek")}</th></tr></thead>
-            <tbody>
-              {absence.map((a) => (
-                <tr key={`${a.course}|${a.session_type}|${a.week}`}><td>{a.course}</td><td>{t(a.session_type)}</td><td>{a.week}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {regrade.length > 0 && (
-        <div>
-          <h3>{t("regradeRows")}</h3>
-          <ul className="plain">{regrade.map((c) => <li key={c}>{c}</li>)}</ul>
-        </div>
-      )}
-      <div className="messages" aria-live="polite">
-        {msgs.map((m) => (
-          <div key={m.id} className={`bubble ${m.sender === session?.user.id ? "mine" : "theirs"}`}>
-            <div className="bubble-meta">{who(m)} · {fmtDate(m.created_at, lang)}</div>
-            <div className="bubble-body" dir="auto">{m.body}</div>
+        {!isStudent && (
+          <div className="menu-wrap">
+            <button className="icon-btn" aria-label={t("options")} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="more" /></button>
+            {menu && (
+              <div className="menu" role="menu">
+                {thread.status !== "closed"
+                  ? <button role="menuitem" onClick={() => setStatus("closed")}><Icon name="lock" size={18} />{t("closeDone")}</button>
+                  : <button role="menuitem" onClick={() => setStatus("open")}><Icon name="clock" size={18} />{t("reopen")}</button>}
+                {isAdmin && <button role="menuitem" className="danger" onClick={deleteThread}><Icon name="trash" size={18} />{t("deleteThread")}</button>}
+              </div>
+            )}
           </div>
-        ))}
+        )}
+      </header>
+
+      {(absence.length > 0 || regrade.length > 0) && (
+        <details className="details" open>
+          <summary><Icon name={absence.length ? "absence" : "regrade"} size={18} />{t("details")}</summary>
+          <ul className="detail-rows">
+            {absence.map((a) => (
+              <li key={`${a.course}|${a.session_type}|${a.week}`}><b dir="ltr">{a.course}</b>
+                <span className="badge closed">{t(a.session_type === "section" ? "sectionType" : (a.session_type as Key))}</span><span className="badge closed num">{t("absenceWeek")} {a.week}</span></li>
+            ))}
+            {regrade.map((c) => <li key={c}><b dir="ltr">{c}</b></li>)}
+          </ul>
+        </details>
+      )}
+
+      <div className="messages" aria-live="polite">
+        {msgs.map((m, i) => {
+          const mine = m.sender === me;
+          const newDay = i === 0 || day(msgs[i - 1].created_at) !== day(m.created_at);
+          return (
+            <div key={m.id} style={{ display: "contents" }}>
+              {newDay && <span className="day-sep">{dayLabel(m.created_at)}</span>}
+              <div className={`bubble ${mine ? "mine" : "theirs"}`}>
+                {!mine && <div className="bubble-who">{who()}</div>}
+                <div dir="auto">{m.body}</div>
+                <div className="bubble-meta">
+                  {isAdmin && <button type="button" className="bubble-del" onClick={() => deleteMessage(m.id)} aria-label={t("deleteMessage")}><Icon name="trash" size={16} /></button>}
+                  <time>{fmtTime(m.created_at, lang)}</time>
+                </div>
+              </div>
+            </div>
+          );
+        })}
         <div ref={endRef} />
       </div>
-      {thread.status === "closed" ? <p className="muted">{t("closedNote")}</p> : (
+
+      {err && <div className="error" role="alert">{err}</div>}
+      {thread.status === "closed" ? <p className="closed-note notice">{isStudent ? t("closedByAdvisor") : t("closedNote")}</p> : (
         <form onSubmit={send} className="composer">
-          <textarea value={body} rows={3} maxLength={5000} onChange={(e) => setBody(e.target.value)}
-            placeholder={t("message")} aria-label={t("reply")} dir="auto" />
-          <button className="btn primary" disabled={busy}>{t("send")}</button>
+          <textarea value={body} rows={1} maxLength={5000} onChange={(e) => setBody(e.target.value)} dir="auto"
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); }}
+            placeholder={t("writeMessage")} aria-label={t("reply")} />
+          <button className="send-btn" disabled={busy || !body.trim()} aria-label={t("send")}><Icon name="send" size={20} /></button>
         </form>
       )}
-      {err && <div className="error" role="alert">{err}</div>}
+      {toast && <div className="toast" role="status" onClick={() => setToast(false)}>{t("sentOk")}</div>}
     </div>
   );
 }

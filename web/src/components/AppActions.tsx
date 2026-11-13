@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { enablePush, isIOS, isStandalone, pushSupported, saveSubscription } from "../push";
+import Icon from "./Icon";
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 let deferred: InstallEvent | null = null;          // Chrome/Edge/Android fire this once, early
@@ -11,7 +12,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("appinstalled", () => { deferred = null; listeners.forEach((f) => f()); });
 }
 
-/** Top-bar buttons: install the app, turn on notifications (step 11). */
+/** "More" page rows: install the app, turn on notifications (step 11). Hidden once done. */
 export default function AppActions() {
   const { t } = useI18n();
   const { session } = useAuth();
@@ -22,6 +23,7 @@ export default function AppActions() {
   useEffect(() => { const f = () => tick((n) => n + 1); listeners.add(f); return () => { listeners.delete(f); }; }, []);
   // a device that already allowed notifications is re-linked to whoever signs in on it
   useEffect(() => { if (session && perm === "granted") saveSubscription(); }, [session?.user.id, perm]);
+  useEffect(() => { if (hint) { const h = setTimeout(() => setHint(""), 6000); return () => clearTimeout(h); } }, [hint]);
 
   async function install() {
     if (deferred) {
@@ -38,12 +40,16 @@ export default function AppActions() {
     setHint(r === "ok" ? t("notifyOn") : r === "denied" ? t("notifyDenied") : t("error"));
   }
 
-  const showInstall = !isStandalone() && (!!deferred || isIOS());
-  const showNotify = !!session && perm !== "granted";
+  const showInstall = !isStandalone();
   return (
     <>
-      {showInstall && <button className="btn ghost small" onClick={install}>{t("installApp")}</button>}
-      {showNotify && <button className="btn ghost small" onClick={notify}>🔔 {t("enableNotify")}</button>}
+      {showInstall && <li><button onClick={install}><Icon name="install" className="ico" />{t("installApp")}</button></li>}
+      <li>
+        <button onClick={notify} disabled={perm === "granted"}>
+          <Icon name="bell" className="ico" />{t("enableNotify")}
+          {perm === "granted" && <span className="val"><Icon name="check" size={18} /></span>}
+        </button>
+      </li>
       {hint && <div className="toast" role="status" onClick={() => setHint("")}>{hint}</div>}
     </>
   );

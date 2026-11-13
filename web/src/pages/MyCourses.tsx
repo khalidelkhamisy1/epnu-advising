@@ -6,8 +6,9 @@ import { supabase } from "../supabase";
 interface Course { id: number; cohort: string; name: string }
 const ORDER = ["First Year", "Second Year", "Third Year", "Fourth Year"];
 
-/** The student's registered courses (0013 set_my_courses). Shown once after first login, then from "My courses". */
-export default function MyCourses({ onSaved }: { onSaved?: () => void }) {
+/** The student's registered courses (0013 set_my_courses). Asked the first time an absence / regrade request needs them
+ *  (embedded in the new-request page), editable any time from More > My courses. Own year open, other years collapsed. */
+export default function MyCourses({ onSaved, embedded = false }: { onSaved?: () => void; embedded?: boolean }) {
   const { t } = useI18n();
   const { profile } = useAuth();
   const [all, setAll] = useState<Course[] | null>(null);
@@ -48,22 +49,31 @@ export default function MyCourses({ onSaved }: { onSaved?: () => void }) {
   // own year first, then the others in year order
   const rank = (co: string) => (co === myCohort ? -1 : ORDER.includes(co) ? ORDER.indexOf(co) : 99);
   const cohorts = [...new Set(all.map((c) => c.cohort))].sort((a, b) => rank(a) - rank(b));
+  const count = (co: string) => all.filter((c) => c.cohort === co && picked.has(c.id)).length;
   return (
-    <section className="card wide stack">
-      <h2>{t("myCoursesTitle")}</h2>
+    <div className="page">
+      {!embedded && <div className="page-head"><h1>{t("navMyCourses")}</h1></div>}
       <p className="muted">{t("myCoursesIntro")}</p>
       {cohorts.map((co) => (
-        <fieldset key={co} className="course-group">
-          <legend>{co}{co === myCohort && <span className="muted"> · {t("myYear")}</span>}</legend>
-          {all.filter((c) => c.cohort === co).map((c) => (
-            <label key={c.id} className="check">
-              <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} /> {c.name}
-            </label>
-          ))}
-        </fieldset>
+        <details key={co} className="details" open={co === myCohort || count(co) > 0}>
+          <summary>
+            <span className="grow">{co}{co === myCohort && <span className="muted"> · {t("myYear")}</span>}</span>
+            {count(co) > 0 && <span className="count" style={{ background: "var(--blue)" }}>{count(co)}</span>}
+          </summary>
+          <fieldset className="course-group" style={{ border: 0 }}>
+            <legend className="sr-only">{co}</legend>
+            {all.filter((c) => c.cohort === co).map((c) => (
+              <label key={c.id} className="check">
+                <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} /> <span dir="ltr">{c.name}</span>
+              </label>
+            ))}
+          </fieldset>
+        </details>
       ))}
       {msg && <div className={msg.ok ? "ok" : "error"} role={msg.ok ? "status" : "alert"}>{msg.text}</div>}
-      <button className="btn primary" disabled={busy} onClick={save}>{t("saveCourses")} ({picked.size})</button>
-    </section>
+      <div className="sticky-actions">
+        <button className="btn primary lg block" disabled={busy} onClick={save}>{t("saveCourses")} ({picked.size})</button>
+      </div>
+    </div>
   );
 }
