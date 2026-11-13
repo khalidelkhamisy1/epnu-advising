@@ -545,3 +545,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .staff-name { white-space: normal; }
 .course-staff li > span { line-height: 2; }
 .wa-hero { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #e7f6ec; color: #11683a; }
+
+/* exam clash: course A vs course B in one card */
+.clash-card { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 4px; min-width: 0; }
+.clash-card legend { padding: 0 4px; }
+.clash-side { display: grid; gap: 4px; min-width: 0; }
+.clash-side select { width: 100%; min-width: 0; }
+.clash-vs { justify-self: center; margin: 6px 0 2px; padding: 4px 12px; border-radius: 999px; background: var(--t-exam_clash); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .08em; }
+.detail-rows .clash-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clash-pair .clash-vs { margin: 0; }

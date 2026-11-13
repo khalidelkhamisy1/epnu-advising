@@ -61,7 +61,24 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
   const max = kind === "absence" ? 30 : 20;
   return (
     <form onSubmit={send} className="stack">
-      {rows.map((r, i) => (
+      {kind === "exam_clash" ? (
+        // one card: course A vs course B (owner, 2026-11-13)
+        courses.length < 2 ? <p className="notice">{t("clashTwo")} <Link to="/my-courses">{t("navMyCourses")}</Link></p> : (
+          <fieldset className="clash-card">
+            <legend className="field-label">{t("clashPick")}</legend>
+            {rows.slice(0, 2).map((r, i) => (
+              <div key={i} className="clash-side">
+                {i === 1 && <span className="clash-vs" aria-label={t("clashWith")}>VS</span>}
+                <label>{t(i === 0 ? "clashCourseA" : "clashCourseB")}
+                  <select value={r.course} onChange={(e) => set(i, { course: e.target.value })} dir="ltr">
+                    {courses.map((c) => <option key={c} value={c} disabled={c === rows[1 - i]?.course}>{c}</option>)}
+                  </select>
+                </label>
+              </div>
+            ))}
+          </fieldset>
+        )
+      ) : rows.map((r, i) => (
         <fieldset key={i} className="req-row" style={{ margin: 0 }}>
           <div className="req-row-head">
             <b>{t("rowN")} {i + 1}</b>
@@ -99,7 +116,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
           )}
         </fieldset>
       ))}
-      {rows.length < max && (
+      {kind !== "exam_clash" && rows.length < max && (
         <button type="button" className="btn block" onClick={() => setRows((rs) => [...rs, { ...rs[rs.length - 1], weeks: [] }])}>
           <Icon name="plus" />{t("addRow")}
         </button>

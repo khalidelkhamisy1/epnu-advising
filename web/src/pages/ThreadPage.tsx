@@ -159,7 +159,9 @@ export default function ThreadPage() {
               <li key={`${a.course}|${a.session_type}|${a.week}`}><b dir="ltr">{a.course}</b>
                 <span className="badge closed">{t(a.session_type === "section" ? "sectionType" : (a.session_type as Key))}</span><span className="badge closed num">{t("absenceWeek")} {a.week}</span></li>
             ))}
-            {regrade.map((c) => <li key={c}><b dir="ltr">{c}</b></li>)}
+            {thread.kind === "exam_clash" && regrade.length > 1
+              ? <li className="clash-pair">{regrade.map((c, i) => <span key={c} style={{ display: "contents" }}>{i > 0 && <span className="clash-vs" aria-label={t("clashWith")}>VS</span>}<b dir="ltr">{c}</b></span>)}</li>
+              : regrade.map((c) => <li key={c}><b dir="ltr">{c}</b></li>)}
           </ul>
         </details>
       )}
