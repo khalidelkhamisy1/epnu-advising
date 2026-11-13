@@ -110,7 +110,7 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** 2026-11-13 UI verifier ACCEPT (after 1 REJECT: tap targets 36/40px -> 44px); detector clean; DESIGN.md written; UI deployed to live (works without 0016: no unread dots yet, student close hidden in UI). DONE 2026-11-13: owner applied 0016 by hand in the SQL editor (live first by mistake, then dev); rls_test 126/126 on dev incl. 7 new 0016 probes; unread dot + tab badge appear on a reply and clear after opening the thread (checked on dev).
 
-- [ ] **13. Admin deletes messages and conversations**
+- [x] **13. Admin deletes messages and conversations** (2026-11-13: rls_test 131/131 on dev, verifier ACCEPT; 0017 on live; deployed)
   - **Deliverable:** the admin can delete one message (button on each bubble) or a whole conversation (thread menu), each after a confirmation; nobody else can delete
   - **Non-goals:** students or advisors deleting, undo / trash, bulk delete
   - **Acceptance:** migration 0017 on dev first; `rls_test.py` passes with new probes (student, advisor, other student and anon cannot delete; admin deletes one message; admin deletes a conversation and its messages and rows go with it); build passes; gate 0; manual run on dev
