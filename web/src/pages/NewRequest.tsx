@@ -1,17 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Icon, { IconName } from "../components/Icon";
+import Icon from "../components/Icon";
 import RequestForm from "../components/RequestForm";
-import { Key, useI18n } from "../i18n";
+import { useI18n } from "../i18n";
+import { NEW_KINDS as TYPES } from "../kinds";
 import { supabase } from "../supabase";
 import MyCourses from "./MyCourses";
-
-type Kind = "question" | "absence" | "regrade";
-const TYPES: { k: Kind; icon: IconName; label: Key; desc: Key }[] = [
-  { k: "absence", icon: "absence", label: "kindAbsence", desc: "typeAbsenceDesc" },
-  { k: "regrade", icon: "regrade", label: "kindRegrade", desc: "typeRegradeDesc" },
-  { k: "question", icon: "question", label: "kindQuestion", desc: "typeQuestionDesc" },
-];
 
 /** New request in two steps: 1) what kind (three large cards), 2) that kind's short form.
  *  Absence / regrade need registered courses: the course picker shows here the first time (owner, 2026-11-13). */
@@ -23,7 +17,7 @@ export default function NewRequest() {
   const [hasCourses, setHasCourses] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (k !== "absence" && k !== "regrade") return;
+    if (!k || k === "question") return;
     supabase.from("student_courses").select("course_id", { count: "exact", head: true })
       .then(({ count, error }) => setHasCourses(error ? true : !!count));
   }, [k]);

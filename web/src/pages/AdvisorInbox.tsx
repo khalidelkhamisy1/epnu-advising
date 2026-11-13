@@ -3,6 +3,7 @@ import Icon from "../components/Icon";
 import RequestList from "../components/RequestList";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
+import { ESCALATE_HOURS, isCourseKind, Kind, NEW_KINDS } from "../kinds";
 import { withUnread } from "../threads";
 import { EXPORT_LIMIT, exportRequests } from "../exportCsv";
 import { myGroupCodes, supabase, Thread } from "../supabase";
@@ -16,10 +17,10 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
   const { t } = useI18n();
   const { profile, session } = useAuth();
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const [filter, setFilter] = useState<"all" | Thread["status"]>("open");
+  const [filter, setFilter] = useState<"all" | "overdue" | Thread["status"]>("open");
   const [groups, setGroups] = useState<string[]>([]);
   const [group, setGroup] = useState("");
-  const [kind, setKind] = useState<"all" | "question" | "absence" | "regrade">("all");
+  const [kind, setKind] = useState<"all" | Kind>("all");
   const [note, setNote] = useState("");
   const [pages, setPages] = useState(1);
   const [more, setMore] = useState(false);
@@ -42,7 +43,8 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     let q = supabase.from("threads").select("*, students!inner(name, group_code)")
       .order("updated_at", { ascending: false }).range(0, pages * PAGE);       // one extra row tells if there is more
     if (scope === "mine" || group) q = q.in("students.group_code", wanted);
-    if (filter !== "all") q = q.eq("status", filter);
+    if (filter === "overdue") q = q.eq("status", "open").lt("updated_at", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+    else if (filter !== "all") q = q.eq("status", filter);
     if (kind !== "all") q = q.eq("kind", kind);
     const { data, error } = await q;
     if (my !== seq.current) return;
@@ -53,7 +55,8 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
         let q2 = supabase.from("threads").select("*, students!inner(name, group_code), thread_staff!inner(staff_name)")
           .eq("thread_staff.staff_name", profile.staff_name)
           .order("updated_at", { ascending: false }).range(0, pages * PAGE);
-        if (filter !== "all") q2 = q2.eq("status", filter);
+        if (filter === "overdue") q2 = q2.eq("status", "open").lt("updated_at", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+        else if (filter !== "all") q2 = q2.eq("status", filter);
         if (kind !== "all") q2 = q2.eq("kind", kind);
         const r2 = await q2;
         if (my !== seq.current) return;
@@ -72,7 +75,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
   useEffect(() => { load(); }, [filter, kind, group, pages, scope, profile?.staff_name]);
   usePoll(() => load(true));
 
-  async function exportKind(k: "absence" | "regrade") {
+  async function exportKind(k: Exclude<Kind, "question">) {
     setNote("");
     try {
       const wanted = group ? [group] : scope === "mine" ? groups : null;
@@ -84,10 +87,10 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     }
   }
 
-  const statuses: { k: "open" | "answered" | "closed" | "all"; label: Key }[] =
+  const statuses: { k: typeof filter; label: Key }[] =
     [{ k: "open", label: "stOpenAdvisor" }, { k: "answered", label: "answered" }, { k: "closed", label: "closed" }, { k: "all", label: "all" }];
-  const kinds: { k: typeof kind; label: Key }[] =
-    [{ k: "all", label: "kindAll" }, { k: "absence", label: "kindAbsence" }, { k: "regrade", label: "kindRegrade" }, { k: "question", label: "kindQuestion" }];
+  if (scope === "all") statuses.splice(1, 0, { k: "overdue", label: "overdueFilter" });   // escalation view (0019)
+  const kinds: { k: typeof kind; label: Key }[] = [{ k: "all", label: "kindAll" }, ...NEW_KINDS.map((x) => ({ k: x.k, label: x.label }))];
   return (
     <div className="page">
       <div className="page-head">
@@ -113,7 +116,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
           </select>
         )}
       </div>
-      {(kind === "absence" || kind === "regrade") && (
+      {(kind === "absence" || isCourseKind(kind)) && (
         <button className="btn" onClick={() => exportKind(kind)}><Icon name="download" />{t("exportCsv")}</button>
       )}
       {note && <p className="notice">{note}</p>}

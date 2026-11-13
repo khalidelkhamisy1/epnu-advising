@@ -32,6 +32,12 @@ const P: Record<string, string> = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  examExcuse: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h4",
+  clash: "M3 5h11v9H3zM10 10h11v9H10z",
+  withdraw: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h8",
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  reply: "M10 8V4L3 11l7 7v-4c5 0 8 1.5 11 5-1-6-4-11-11-11z",
 };
 
 export type IconName = keyof typeof P;

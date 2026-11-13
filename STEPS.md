@@ -125,3 +125,19 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** applying 0018 to live; deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** owner: a coordinator's reply counts as "answered" (verifier F1, kept). Inbox/badge use a `thread_staff!inner` join, not an id list (F2). F3 fixed: `harness/import_supabase.py` maps the 4 short duty names (`DUTY_COURSE_NAMES`, same as 0018) so a re-import keeps them; selftest covers it, and the 33 mapped names equal the 33 live courses.
+
+- [x] **15. More request types, saved replies, overdue requests, follow-up flag** (owner, 2026-11-13)
+  - **Deliverable:** three new student request types with a course picker (registered courses) + comment: exam excuse (also reaches the course coordinator, like regrade), exam timetable clash (2+ courses, advisor only), course withdrawal (advisor only); saved replies for staff (built-in ones + their own, insert with one tap in the thread); a request waiting for a reply over 48 h is marked "overdue" in the inbox, and over 72 h it shows in an admin "overdue" filter; advisors (and the admin) can flag a student "needs follow-up" with a short note, shown in the group list and on the student page
+  - **Non-goals:** attachments, a confidential complaint type, automatic flags, changing who closes threads
+  - **Acceptance:** migration 0019 on dev first; `rls_test.py` passes with new probes (new kinds only through the function with registered courses; clash needs 2+ courses; exam excuse reaches the coordinator, clash / withdrawal do not; saved replies own-only and staff-only; flags readable / writable only by the student's advisors and the admin, never by the student); build passes; gate 0; manual run on dev
+  - **Needs approval:** applying 0019 to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** DONE 2026-11-13. Verifier ACCEPT (no blockers). 0019 on dev, then live; rls_test 174/174. Owner then removed midterm regrade from new requests (UI only: old regrade threads still show; server function kept). Owner also asked to drop the student email: 0021 on dev and live (live after the new site was deployed). Student list and admin groups page rebuilt as mobile lists/cards. Follow-ups from the verifier, not done: overdue clock resets on a student follow-up (S1); stats day edges in UTC vs Cairo (S2).
+
+- [x] **16. Admin statistics + semester advising report** (owner, 2026-11-13)
+  - **Deliverable:** a durable request log (no message text) filled by triggers, so numbers survive the 30-day cleanup; an admin "Statistics" tab for a date range: requests by type, by course, by week and by group, open / overdue now, and per advisor the replies and the average time to first reply; a "semester report" download (Excel-ready CSV: summary + one row per request)
+  - **Non-goals:** advisor-level statistics pages, charts library, PDF export, satisfaction ratings
+  - **Acceptance:** migration 0020 on dev first; `rls_test.py` passes with new probes (log readable only by the admin, not writable by anyone; stats function admin only; log row survives deleting the thread; first reply time recorded from the first staff message); build passes; gate 0; manual run on dev
+  - **Needs approval:** applying 0020 to live; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** DONE 2026-11-13. Verifier ACCEPT. 0020 on dev, then live (backfilled 4 live requests). request_log is never purged and holds no message text.

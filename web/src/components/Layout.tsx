@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
+import { kindOf } from "../kinds";
 import { supabase } from "../supabase";
 import Icon from "./Icon";
 
@@ -58,7 +59,6 @@ export function StatusBadge({ status }: { status: "open" | "answered" | "closed"
 
 export function TypeTag({ kind }: { kind?: string | null }) {
   const { t } = useI18n();
-  const k = kind === "absence" || kind === "regrade" ? kind : "question";
-  const key: Key = k === "absence" ? "kindAbsence" : k === "regrade" ? "kindRegrade" : "kindQuestion";
-  return <span className={`type-tag ${k}`}>{t(key)}</span>;
+  const k = kindOf(kind);
+  return <span className={`type-tag ${k.k}`}>{t(k.label)}</span>;
 }

@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import Icon from "../components/Icon";
 import { useAuth } from "../auth";
 import { fmtDate, useI18n } from "../i18n";
 import { myGroupCodes, supabase } from "../supabase";
 
-interface Stu { id: string; name: string | null; email: string | null; group_code: string; active: boolean }
+interface Stu { id: string; name: string | null; group_code: string; active: boolean }
 interface Ann { id: number; group_code: string; title: string; body: string; created_at: string; author: string }
 
 // Scoped to this advisor's own groups via myGroupCodes(staff_name); the admin's RLS sees every group.
@@ -15,6 +16,8 @@ export default function AdvisorGroup() {
   const [groups, setGroups] = useState<string[]>([]);
   const [anns, setAnns] = useState<Ann[]>([]);
   const [q, setQ] = useState("");
+  const [flags, setFlags] = useState<Map<string, string | null>>(new Map());   // follow-up flags (0019)
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [group, setGroup] = useState("");
@@ -23,10 +26,12 @@ export default function AdvisorGroup() {
 
   async function load() {
     const gs = await myGroupCodes(profile?.staff_name);
-    const [s, a] = await Promise.all([
-      supabase.from("students").select("id, name, email, group_code, active").in("group_code", gs).order("id"),
+    const [s, a, f] = await Promise.all([
+      supabase.from("students").select("id, name, group_code, active").in("group_code", gs).order("id"),
       supabase.from("announcements").select("*").in("group_code", gs).order("created_at", { ascending: false }).limit(20),
+      supabase.from("student_flags").select("student_id, note"),
     ]);
+    if (!f.error) setFlags(new Map(((f.data as { student_id: string; note: string | null }[]) ?? []).map((r) => [r.student_id, r.note])));
     if (s.error || a.error) return setState("error");
     const list = (s.data as Stu[]) ?? [];
     setStudents(list);
@@ -39,8 +44,10 @@ export default function AdvisorGroup() {
 
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return k ? students.filter((s) => s.id.toLowerCase().includes(k) || (s.name ?? "").toLowerCase().includes(k)) : students;
-  }, [q, students]);
+    const base = onlyFlagged ? students.filter((s) => flags.has(s.id)) : students;
+    return k ? base.filter((s) => s.id.toLowerCase().includes(k) || (s.name ?? "").toLowerCase().includes(k)) : base;
+  }, [q, students, flags, onlyFlagged]);
+  const flaggedHere = useMemo(() => students.filter((s) => flags.has(s.id)).length, [students, flags]);   // only my listed students
 
   async function postAnn(e: FormEvent) {
     e.preventDefault();
@@ -66,24 +73,35 @@ export default function AdvisorGroup() {
   return (
     <div className="grid">
       <section className="card wide">
-        <div className="thread-head">
-          <h2>{t("students")} · {groups.join(", ")} <span className="muted">({students.length})</span></h2>
-          <input className="search" placeholder={t("search")} aria-label={t("search")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="section-head">
+          <h2>{t("students")} <span className="muted num">({students.length})</span></h2>
+          <span className="muted" dir="ltr">{groups.join(" · ")}</span>
         </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>ID</th><th>{t("students")}</th><th>Email</th></tr></thead>
-            <tbody>
-              {shown.map((s) => (
-                <tr key={s.id} className={s.active ? "" : "inactive"}>
-                  <td dir="ltr"><Link to={`/group/${s.id}`}>{s.id}</Link></td>
-                  <td><Link to={`/group/${s.id}`}>{s.name ?? "—"}</Link></td>
-                  <td dir="ltr" className="muted">{s.email ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="search-field">
+          <span className="ico"><Icon name="search" size={18} /></span>
+          <input type="search" placeholder={t("search")} aria-label={t("search")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        {flaggedHere > 0 && (
+          <div className="chips"><button className="chip" aria-pressed={onlyFlagged} onClick={() => setOnlyFlagged((v) => !v)}>
+            <Icon name="flag" size={16} />{t("needsFollowUp")} ({flaggedHere})</button></div>
+        )}
+        {shown.length === 0 ? <p className="muted">{t("notFound")}</p> : (
+          <ul className="list student-list">
+            {shown.map((s) => (
+              <li key={s.id} className={s.active ? "" : "inactive"}>
+                <Link to={`/group/${s.id}`} className="list-link">
+                  <div className="list-main">
+                    <span className="list-title wrap" dir="auto">{s.name ?? "—"}</span>
+                    <span className="list-sub"><span dir="ltr" className="num">{s.id}</span>
+                      {groups.length > 1 && <> · <span dir="ltr">{s.group_code}</span></>}</span>
+                    {flags.has(s.id) && <span className="badge late flag-badge" title={flags.get(s.id) ?? ""}><Icon name="flag" size={14} />{t("needsFollowUp")}</span>}
+                  </div>
+                  <Icon name="chevron" size={18} className="chev" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card">

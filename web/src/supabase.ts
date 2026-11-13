@@ -24,7 +24,7 @@ export interface Thread {
   student_id: string;
   subject: string;
   status: "open" | "answered" | "closed";
-  kind?: "question" | "absence" | "regrade";
+  kind?: import("./kinds").Kind;
   created_at: string;
   updated_at: string;
   last_sender?: string | null;

@@ -48,7 +48,7 @@ STUDENT = [("GET", "/rest/v1/profiles?select=role,student_id,staff_name,must_cho
            ("POST", "/rest/v1/rpc/slot_availability")]
 ADVISOR = [("GET", "/rest/v1/profiles?select=role,staff_name"),
            ("GET", "/rest/v1/group_advisors?select=group_code&staff_name=eq.Test%20Advisor%20A"),
-           ("GET", "/rest/v1/students?select=id,name,email,group_code,active&group_code=in.(TEST-1)&order=id"),
+           ("GET", "/rest/v1/students?select=id,name,group_code,active&group_code=in.(TEST-1)&order=id"),
            ("GET", "/rest/v1/announcements?select=*&group_code=in.(TEST-1)&limit=20"),
            ("GET", "/rest/v1/threads?select=id,subject,status,updated_at,students!inner(group_code)&order=updated_at.desc&limit=50")]
 

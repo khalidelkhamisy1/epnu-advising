@@ -1,8 +1,9 @@
+import type { CourseKind } from "./kinds";
 import { supabase } from "./supabase";
 
-// Advisor export (step 11): absence / regrade rows as CSV that Excel opens with Arabic intact (UTF-8 BOM).
+// Advisor export (step 11, 0019): absence / course-request rows as CSV that Excel opens with Arabic intact (UTF-8 BOM).
 // Reads through the caller's RLS only, so an advisor exports only threads they can already see.
-type Kind = "absence" | "regrade";
+type Kind = "absence" | CourseKind;
 
 const cell = (v: unknown) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -18,6 +19,7 @@ export async function exportRequests(kind: Kind, groups: string[] | null): Promi
   let q = supabase.from(table)
     .select(`${cols}, threads!inner(id, created_at, status, student_id, students!inner(name, group_code))`)
     .order("thread_id", { ascending: false }).limit(EXPORT_LIMIT);
+  if (kind !== "absence") q = q.eq("threads.kind", kind);          // course kinds share regrade_items
   if (groups) q = q.in("threads.students.group_code", groups);
   const { data, error } = await q;
   if (error) throw error;

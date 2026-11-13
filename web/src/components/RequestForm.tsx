@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
+import { COMMENT_LABEL, CourseKind } from "../kinds";
 import Icon from "./Icon";
 
 type SessionType = "lecture" | "section" | "lab";
@@ -9,9 +10,9 @@ interface Row { course: string; type: SessionType; week: number | null }
 const WEEKS = Array.from({ length: 15 }, (_, i) => i + 1);
 const TYPES: SessionType[] = ["lecture", "section", "lab"];
 
-/** Absence (course + type + week rows) or midterm regrade (course rows) + one comment -> one thread.
- *  Courses are the student's registered ones (0013); the server checks them again. */
-export default function RequestForm({ kind, onSent }: { kind: "absence" | "regrade"; onSent: (id?: number) => void }) {
+/** Absence (course + type + week rows) or a course request (regrade, exam excuse, exam clash, withdrawal: course rows)
+ *  + one comment -> one thread. Courses are the student's registered ones (0013); the server checks them again. */
+export default function RequestForm({ kind, onSent }: { kind: "absence" | CourseKind; onSent: (id?: number) => void }) {
   const { t } = useI18n();
   const [courses, setCourses] = useState<string[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -25,7 +26,8 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | "regra
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setRows(names.length ? [blank(names[0])] : []);
+      // a clash needs two courses: start with two rows (0019)
+      setRows(!names.length ? [] : kind === "exam_clash" && names.length > 1 ? [blank(names[0]), blank(names[1])] : [blank(names[0])]);
     });
   }, [kind]);
 
@@ -37,11 +39,12 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | "regra
     if (!rows.length || !body.trim()) return;
     if (kind === "absence" && rows.some((r) => r.week === null)) return setErr(t("weekPick"));
     if (new Set(rows.map(key)).size !== rows.length) return setErr(t("duplicateRow"));
+    if (kind === "exam_clash" && rows.length < 2) return setErr(t("clashTwo"));
     setBusy(true);
     setErr("");
     const { data, error } = kind === "absence"
       ? await supabase.rpc("start_absence", { p_items: rows, p_body: body.trim() })
-      : await supabase.rpc("start_regrade", { p_courses: rows.map((r) => r.course), p_body: body.trim() });
+      : await supabase.rpc("start_course_request", { p_kind: kind, p_courses: rows.map((r) => r.course), p_body: body.trim() });
     setBusy(false);
     if (error) return setErr(t("error"));          // keep what the student chose and typed
     onSent(typeof data === "number" ? data : undefined);
@@ -94,7 +97,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | "regra
           <Icon name="plus" />{t("addRow")}
         </button>
       )}
-      <label>{t(kind === "absence" ? "absenceComment" : "regradeComment")}
+      <label>{t(kind === "absence" ? "absenceComment" : COMMENT_LABEL[kind])}
         <textarea value={body} maxLength={5000} rows={4} onChange={(e) => setBody(e.target.value)} required dir="auto" />
       </label>
       {err && <div className="error" role="alert">{err}</div>}

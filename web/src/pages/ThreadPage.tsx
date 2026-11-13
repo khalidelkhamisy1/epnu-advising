@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import { StatusBadge, TypeTag } from "../components/Layout";
+import SavedReplies from "../components/SavedReplies";
+import { kindOf } from "../kinds";
 import { useAuth } from "../auth";
 import { fmtTime, Key, TZ, useI18n } from "../i18n";
 import { Message, myGroupCodes, supabase, Thread } from "../supabase";
@@ -151,7 +153,7 @@ export default function ThreadPage() {
 
       {(absence.length > 0 || regrade.length > 0) && (
         <details className="details" open>
-          <summary><Icon name={absence.length ? "absence" : "regrade"} size={18} />{t("details")}</summary>
+          <summary><Icon name={kindOf(thread.kind).icon} size={18} />{t("details")}</summary>
           <ul className="detail-rows">
             {absence.map((a) => (
               <li key={`${a.course}|${a.session_type}|${a.week}`}><b dir="ltr">{a.course}</b>
@@ -186,6 +188,8 @@ export default function ThreadPage() {
       {err && <div className="error" role="alert">{err}</div>}
       {thread.status === "closed" ? <p className="closed-note notice">{isStudent ? t("closedByAdvisor") : t("closedNote")}</p> : (
         <form onSubmit={send} className="composer">
+          {!isStudent && <SavedReplies draft={body} onPick={(x) => setBody((b) => (b.trim() ? `${b.trim()}
+${x}` : x))} />}
           <textarea value={body} rows={1} maxLength={5000} onChange={(e) => setBody(e.target.value)} dir="auto"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); }}
             placeholder={t("writeMessage")} aria-label={t("reply")} />

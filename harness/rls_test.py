@@ -117,6 +117,80 @@ def probes(url, key, acc):
     out += probes_no_profile(t, q)
     out += probes_step13(url, key, acc, t, q)
     out += probes_step14(url, key, acc, t, q)
+    out += probes_step15_16(url, key, acc, t, q)
+    return out
+
+
+def probes_step15_16(url, key, acc, t, q):
+    """0019 (new request types, saved replies, follow-up flag) and 0020 (request log, admin stats).
+    student_b (TEST-2) is not advised by advisor_a, who coordinates 'Test Course' (dev fixture)."""
+    out = []
+    sa, sb = acc["student_a"]["login"], acc["student_b"]["login"]
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)  # noqa: E731
+    ids = [r["id"] for r in q("student_b", "courses?select=id&cohort=eq.Test&name=in.(Test%20Course,Test%20Course%202)")]
+    if len(ids) != 2:
+        return [("dev has 'Test Course' and 'Test Course 2' for step-15 probes", False)]
+    rpc("student_b", "set_my_courses", {"p_course_ids": ids})
+    req = lambda kind, courses, who="student_b": rpc(who, "start_course_request", {"p_kind": kind, "p_courses": courses, "p_body": "rls_test 15"})  # noqa: E731
+    out.append(("unknown request type refused", req("complaint", ["Test Course"])[0] >= 400))
+    out.append(("a clash needs two courses", req("exam_clash", ["Test Course"])[0] >= 400))
+    out.append(("new types refuse an unregistered course", req("withdraw", ["Medicinal Plants"])[0] >= 400))
+    out.append(("advisor cannot send a new-type request", req("withdraw", ["Test Course"], "advisor_a")[0] >= 400))
+    out.append(("new kinds cannot be set directly",
+                call(url, key, "POST", "/rest/v1/threads", t["student_b"], {"student_id": sb, "subject": "x", "kind": "withdraw"})[0] >= 400))
+    c1, ex = req("exam_excuse", ["Test Course"])
+    c2, cl = req("exam_clash", ["Test Course", "Test Course 2"])
+    c3, wd = req("withdraw", ["Test Course 2"])
+    if not (c1 == c2 == c3 == 200):
+        return out + [("step-15 setup: student_b sends three new requests", False)]
+    try:
+        out.append(("requests carry their kind and course rows",
+                    {r["kind"] for r in q("student_b", f"threads?select=kind&id=in.({ex},{cl},{wd})")} == {"exam_excuse", "exam_clash", "withdraw"}
+                    and len(q("student_b", f"regrade_items?select=id&thread_id=eq.{cl}")) == 2))
+        out.append(("exam excuse reaches the course coordinator", len(q("advisor_a", f"threads?select=id&id=eq.{ex}")) == 1))
+        out.append(("clash and withdrawal stay with the advisors", q("advisor_a", f"threads?select=id&id=in.({cl},{wd})") == []))
+        out.append(("the group's advisor (admin) sees all three", len(q("admin", f"threads?select=id&id=in.({ex},{cl},{wd})")) == 3))
+        # 0020 request log
+        out.append(("request log has the new requests with courses",
+                    {r["thread_id"]: sorted(r["courses"]) for r in q("admin", f"request_log?select=thread_id,courses&thread_id=in.({ex},{cl})")}
+                    == {ex: ["Test Course"], cl: ["Test Course", "Test Course 2"]}))
+        call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": ex, "body": "noted"})
+        call(url, key, "POST", "/rest/v1/messages", t["admin"], {"thread_id": ex, "body": "later reply"})
+        lg = q("admin", f"request_log?select=first_reply_by,first_reply_at&thread_id=eq.{ex}")
+        out.append(("first staff reply recorded once", bool(lg) and lg[0]["first_reply_by"] == "Test Advisor A" and lg[0]["first_reply_at"]))
+        out.append(("only the admin reads the request log",
+                    q("student_b", "request_log?select=thread_id") == [] and q("advisor_a", "request_log?select=thread_id") == []))
+        out.append(("request log cannot be written",
+                    call(url, key, "POST", "/rest/v1/request_log", t["admin"], {"thread_id": 1, "student_id": sb, "kind": "x", "created_at": "2026-01-01"})[0] >= 400))
+        st = rpc("admin", "admin_stats", {"p_from": "2000-01-01", "p_to": "2100-01-01"})
+        out.append(("admin gets statistics", st[0] == 200 and isinstance(st[1], dict) and st[1].get("total", 0) >= 3
+                    and st[1]["by_kind"].get("exam_clash", 0) >= 1))
+        out.append(("statistics are admin only", rpc("advisor_a", "admin_stats", {"p_from": "2000-01-01", "p_to": "2100-01-01"})[0] >= 400
+                    and rpc("student_b", "admin_stats", {"p_from": "2000-01-01", "p_to": "2100-01-01"})[0] >= 400))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
+    out.append(("log rows outlive the deleted thread", len(q("admin", f"request_log?select=thread_id&thread_id=in.({ex},{cl},{wd})")) == 3))
+    # saved replies
+    code, tp = call(url, key, "POST", "/rest/v1/reply_templates?select=id", t["advisor_a"], {"body": "rls_test template"})
+    out.append(("staff save a reply", code in (200, 201)))
+    out.append(("saved replies are private", q("advisor_a2", "reply_templates?select=id") == [] and len(q("advisor_a", "reply_templates?select=id")) >= 1))
+    out.append(("students cannot save replies", call(url, key, "POST", "/rest/v1/reply_templates", t["student_a"], {"body": "x"})[0] >= 400))
+    me_a = q("advisor_a", "profiles?select=user_id")[0]["user_id"]
+    out.append(("cannot save a reply as someone else",
+                call(url, key, "POST", "/rest/v1/reply_templates", t["advisor_a2"], {"body": "x", "owner": me_a})[0] >= 400))
+    call(url, key, "DELETE", "/rest/v1/reply_templates?body=eq.rls_test%20template", t["advisor_a"])
+    out.append(("staff delete own replies", q("advisor_a", "reply_templates?select=id&body=eq.rls_test%20template") == []))
+    # follow-up flag
+    call(url, key, "DELETE", f"/rest/v1/student_flags?student_id=eq.{sa}", t["admin"])
+    out.append(("advisor flags own student", call(url, key, "POST", "/rest/v1/student_flags", t["advisor_a"], {"student_id": sa, "note": "rls_test"})[0] in (200, 201)))
+    out.append(("co-advisor and admin see the flag",
+                len(q("advisor_a2", f"student_flags?select=student_id&student_id=eq.{sa}")) == 1 and len(q("admin", f"student_flags?select=student_id&student_id=eq.{sa}")) == 1))
+    out.append(("the student never sees a flag", q("student_a", "student_flags?select=student_id") == []))
+    out.append(("advisor cannot flag another group's student",
+                call(url, key, "POST", "/rest/v1/student_flags", t["advisor_a"], {"student_id": sb})[0] >= 400))
+    out.append(("students cannot flag", call(url, key, "POST", "/rest/v1/student_flags", t["student_b"], {"student_id": sb})[0] >= 400))
+    call(url, key, "DELETE", f"/rest/v1/student_flags?student_id=eq.{sa}", t["advisor_a"])
+    out.append(("advisor clears the flag", q("admin", f"student_flags?select=student_id&student_id=eq.{sa}") == []))
     return out
 
 

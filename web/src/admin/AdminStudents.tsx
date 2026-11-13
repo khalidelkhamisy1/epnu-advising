@@ -3,7 +3,7 @@ import { useI18n } from "../i18n";
 import { supabase } from "../supabase";
 
 // Admin only (RLS: student_private is readable by the admin alone). This is the one place national_id / phone appear.
-interface Row { id: string; name: string | null; email: string | null; cohort: string; group_code: string | null; active: boolean }
+interface Row { id: string; name: string | null; cohort: string; group_code: string | null; active: boolean }
 interface Priv { national_id: string | null; phone: string | null }
 
 export default function AdminStudents() {
@@ -27,7 +27,7 @@ export default function AdminStudents() {
     if (k.length < 2) return setRows([]);
     const timer = setTimeout(async () => {
       const safe = k.replace(/[%,()]/g, "");
-      const { data } = await supabase.from("students").select("id, name, email, cohort, group_code, active")
+      const { data } = await supabase.from("students").select("id, name, cohort, group_code, active")
         .or(`id.ilike.%${safe}%,name.ilike.%${safe}%`).order("id").limit(50);
       setRows((data as Row[]) ?? []);
     }, 300);
@@ -43,7 +43,7 @@ export default function AdminStudents() {
   }
 
   async function refresh(id: string) {
-    const { data } = await supabase.from("students").select("id, name, email, cohort, group_code, active").eq("id", id).maybeSingle();
+    const { data } = await supabase.from("students").select("id, name, cohort, group_code, active").eq("id", id).maybeSingle();
     if (data) {
       setSel(data as Row);
       setRows((rs) => rs.map((x) => (x.id === id ? (data as Row) : x)));
@@ -116,7 +116,6 @@ export default function AdminStudents() {
             <table className="table"><tbody>
               <tr><th>ID</th><td dir="ltr">{sel.id}</td></tr>
               <tr><th>{t("group")}</th><td>{sel.group_code} · {sel.cohort}</td></tr>
-              <tr><th>Email</th><td dir="ltr">{sel.email ?? "—"}</td></tr>
               <tr><th>{t("nationalId")}</th><td dir="ltr">{priv?.national_id ?? "—"}</td></tr>
               <tr><th>{t("mobile")}</th><td dir="ltr">{priv?.phone ?? "—"}</td></tr>
               <tr><th>{t("active")}</th><td>{sel.active ? t("active") : t("inactive")}</td></tr>

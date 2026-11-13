@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { fmtTime, Lang, TZ, useI18n } from "../i18n";
 import { Thread } from "../supabase";
+import { isOverdue } from "../kinds";
 import { subjectText } from "../threads";
 import Icon from "./Icon";
 import { StatusBadge, TypeTag } from "./Layout";
@@ -38,7 +39,7 @@ export default function RequestList({ threads, compact = false, empty }: { threa
               {staff && <span className="list-sub" dir="auto">{th.kind === "question" || !th.kind ? `${th.subject} · ` : ""}{th.student_id}</span>}
             </div>
             <div className="list-meta">
-              <StatusBadge status={th.status} />
+              {staff && isOverdue(th.status, th.updated_at) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
               <time>{short(th.updated_at, lang)}</time>
             </div>
             <Icon name="chevron" size={18} className="chev" />

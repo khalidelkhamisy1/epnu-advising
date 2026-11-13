@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "../components/Icon";
 import { useI18n } from "../i18n";
 import { supabase } from "../supabase";
 
@@ -54,38 +55,36 @@ export default function AdminGroups() {
     <div className="card wide">
       <h3>{t("adminGroups")}</h3>
       {err && <div className="error" role="alert">{err}</div>}
-      <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>{t("group")}</th><th>{t("cohort")}</th><th>{t("studentsCount")}</th><th>{t("advisor")}</th><th>{t("addAdvisor")}</th></tr></thead>
-          <tbody>
-            {groups.map((g) => {
-              const mine = ga.filter((x) => x.group_code === g.code);
-              return (
-                <tr key={g.code}>
-                  <td dir="ltr">{g.code}</td>
-                  <td dir="ltr">{g.cohort}</td>
-                  <td>{counts[g.code] ?? "…"} / {g.expected_count}</td>
-                  <td>{mine.map((m) => (
-                    <div key={m.staff_name} className="row">
-                      <span dir="ltr">{m.staff_name}</span>
-                      <button className="btn ghost small" onClick={() => remove(g.code, m.staff_name)}>{t("remove")}</button>
-                    </div>
-                  ))}</td>
-                  <td>
-                    <div className="row">
-                      <select aria-label={t("addAdvisor")} value={pick[g.code] ?? ""} onChange={(e) => setPick({ ...pick, [g.code]: e.target.value })}>
-                        <option value="">—</option>
-                        {staff.filter((s) => !mine.some((m) => m.staff_name === s.name)).map((s) => <option key={s.name}>{s.name}</option>)}
-                      </select>
-                      <button className="btn ghost small" disabled={!pick[g.code]} onClick={() => add(g.code)}>{t("addAdvisor")}</button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ul className="group-cards">
+        {groups.map((g) => {
+          const mine = ga.filter((x) => x.group_code === g.code);
+          return (
+            <li key={g.code} className="group-card">
+              <div className="group-card-head">
+                <b dir="ltr">{g.code}</b>
+                <span className="muted"><span dir="ltr">{g.cohort}</span> · {t("studentsCount")} <span className="num" dir="ltr">{counts[g.code] ?? "…"} / {g.expected_count}</span></span>
+              </div>
+              <span className="field-label">{t("advisor")}</span>
+              {mine.length === 0 ? <p className="hint">—</p> : (
+                <ul className="advisor-chips">
+                  {mine.map((m) => (
+                    <li key={m.staff_name} className="advisor-chip"><span dir="ltr">{m.staff_name}</span>
+                      <button className="icon-btn" aria-label={`${t("remove")} ${m.staff_name}`} onClick={() => remove(g.code, m.staff_name)}><Icon name="x" size={16} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="add-advisor">
+                <select aria-label={`${t("addAdvisor")} ${g.code}`} value={pick[g.code] ?? ""} onChange={(e) => setPick({ ...pick, [g.code]: e.target.value })}>
+                  <option value="">{t("addAdvisor")}…</option>
+                  {staff.filter((s) => !mine.some((m) => m.staff_name === s.name)).map((s) => <option key={s.name}>{s.name}</option>)}
+                </select>
+                <button className="btn small" disabled={!pick[g.code]} onClick={() => add(g.code)}><Icon name="plus" size={16} />{t("add")}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

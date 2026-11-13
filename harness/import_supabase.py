@@ -50,7 +50,7 @@ def rows_for(data):
         "groups": [{k: g[k] for k in ("code", "cohort", "number", "expected_count")} for g in groups],
         "staff": [{"name": s["name"], "title": s["title"], "is_advisor": s["is_advisor"]} for s in staff],
         "group_advisors": [{"group_code": g["code"], "staff_name": n} for g in groups for n in g["advisors"]],
-        "students": [{"id": s["id"], "name": s["name"], "email": s["email"], "cohort": s["cohort"],
+        "students": [{"id": s["id"], "name": s["name"], "cohort": s["cohort"],
                       "group_code": s["group"], "active": s["active"]} for s in students],
         "student_private": [{"student_id": s["id"], "national_id": s["national_id"], "phone": s["phone"]}
                             for s in students if s["national_id"] or s["phone"]],
