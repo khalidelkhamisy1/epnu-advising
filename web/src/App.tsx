@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
+import { InstallPrompt } from "./components/AppActions";
 import { AuthProvider, useAuth } from "./auth";
 import { I18nProvider, useI18n } from "./i18n";
 import AdminHome from "./admin/AdminHome";
@@ -72,6 +73,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routed />
+          <InstallPrompt />
         </BrowserRouter>
       </AuthProvider>
     </I18nProvider>

@@ -54,3 +54,54 @@ export default function AppActions() {
     </>
   );
 }
+
+const DISMISS_KEY = "installPromptDismissed";
+const DISMISS_DAYS = 3;
+
+/** Popup on opening the site in a browser (not the installed app): install it (owner, 2026-11-13).
+ *  Android/Chrome: one tap opens the browser's install dialog. iPhone: the Share → Add to Home Screen steps.
+ *  "Not now" hides it for 3 days on this device. */
+export function InstallPrompt() {
+  const { t } = useI18n();
+  const [, tick] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (isStandalone()) return;
+    let dismissed = 0;
+    try { dismissed = Number(localStorage.getItem(DISMISS_KEY) || 0); } catch { /* private mode */ }
+    if (Date.now() - dismissed < DISMISS_DAYS * 864e5) return;
+    const f = () => tick((n) => n + 1);
+    listeners.add(f);
+    const h = setTimeout(() => setOpen(true), 1200);     // give the browser a moment to offer the install event
+    return () => { listeners.delete(f); clearTimeout(h); };
+  }, []);
+
+  function later() {
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
+    setOpen(false);
+  }
+  async function install() {
+    if (!deferred) return;
+    await deferred.prompt();
+    const r = await deferred.userChoice.catch(() => ({ outcome: "dismissed" }));
+    deferred = null;
+    if (r.outcome === "accepted") setOpen(false); else later();
+  }
+
+  if (!open || isStandalone()) return null;
+  return (
+    <div className="sheet-backdrop" onClick={later}>
+      <div className="install-sheet" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()}>
+        <img src="/icon-192.png" alt="" width={64} height={64} />
+        <h2 id="install-title">{t("installTitle")}</h2>
+        <p className="muted">{t("installBody")}</p>
+        {deferred ? null : <p className="notice">{t(isIOS() ? "installIOS" : "installMenu")}</p>}
+        <div className="install-actions">
+          {deferred && <button className="btn primary lg block" onClick={install}><Icon name="install" />{t("installNow")}</button>}
+          <button className="btn ghost block" onClick={later}>{t("notNow")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -87,6 +87,16 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     }
   }
 
+  // admin: delete a whole conversation from the list (0017 allows only the admin)
+  async function del(th: Thread) {
+    if (!window.confirm(t("confirmDeleteThread"))) return;
+    setNote("");
+    const { data, error } = await supabase.from("threads").delete().eq("id", th.id).select("id");
+    if (error || !data?.length) return setNote(t("error"));
+    setThreads((l) => (l ?? []).filter((x) => x.id !== th.id));
+    setNote(t("threadDeleted"));
+  }
+
   const statuses: { k: typeof filter; label: Key }[] =
     [{ k: "open", label: "stOpenAdvisor" }, { k: "answered", label: "answered" }, { k: "closed", label: "closed" }, { k: "all", label: "all" }];
   if (scope === "all") statuses.splice(1, 0, { k: "overdue", label: "overdueFilter" });   // escalation view (0019)
@@ -122,7 +132,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
       {note && <p className="notice">{note}</p>}
       {err && <div className="error" role="alert">{t("error")}</div>}
       <section className="card flush">
-        <RequestList threads={loading ? null : threads} empty={
+        <RequestList threads={loading ? null : threads} onDelete={profile?.role === "admin" ? del : undefined} empty={
           <div className="empty"><span className="ico"><Icon name="check" size={26} /></span>
             <b>{t("inboxEmpty")}</b><span>{t("inboxEmptyHint")}</span></div>} />
       </section>

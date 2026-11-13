@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { playPing } from "../sound";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
@@ -14,6 +15,9 @@ export default function Nav() {
   const { t } = useI18n();
   const { profile, session } = useAuth();
   const [count, setCount] = useState(0);
+  const prev = useRef<number | null>(null);
+  // a new reply / new request while the app is open: ping (not on the first load)
+  useEffect(() => { if (prev.current !== null && count > prev.current) playPing(); prev.current = count; }, [count]);
   const student = profile?.role === "student";
 
   // badge: unread replies for a student, requests that need a reply for an advisor (own groups only)
