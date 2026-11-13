@@ -25,6 +25,7 @@ export interface Thread {
   subject: string;
   status: "open" | "answered" | "closed";
   kind?: import("./kinds").Kind;
+  excuse_reason?: "medical" | "other" | null;   // exam excuse only (0023)
   created_at: string;
   updated_at: string;
   last_sender?: string | null;

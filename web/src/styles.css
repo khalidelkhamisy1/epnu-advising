@@ -581,3 +581,27 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .details .detail-rows li.clash-pair { display: grid; gap: 0; align-items: center; }
 .clash-pair .clash-link { height: 32px; padding-inline-start: 0; }
 .clash-pair .clash-link::before { inset-inline-start: 13px; }
+
+/* exam excuse (0023): callouts, reason options, report checklist */
+.callout { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.6; }
+.callout > svg { flex: none; margin-top: 2px; }
+.callout p { margin: 0; }
+.callout.warn { background: var(--warn-bg); color: #5c3700; }
+.callout.warn > svg { color: var(--warn); }
+.callout.danger { background: var(--danger-bg); color: #6f1610; border: 1px solid #f3c4bf; }
+.callout.danger > svg { color: var(--danger); }
+.reason-pick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.reason-opt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3); min-height: 96px;
+  border: 1.5px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+  font: inherit; text-align: start; cursor: pointer;
+}
+.reason-opt[aria-checked="true"] { border-color: var(--blue); background: var(--blue-50); box-shadow: 0 0 0 3px var(--blue-100); }
+.reason-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); }
+.reason-opt[aria-checked="true"] .reason-ico { background: var(--blue); color: #fff; }
+.reason-text { display: grid; gap: 2px; }
+.reason-text span { font-size: var(--fs-xs); color: var(--muted); }
+.report-list { margin: 6px 0 8px; padding-inline-start: 20px; display: grid; gap: 4px; }
+.details .detail-rows li.excuse-reason { flex-wrap: wrap; align-items: center; }
+.excuse-reason > span:first-child { color: var(--muted); font-weight: 700; }
+.excuse-reason .hint { flex-basis: 100%; }

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import { StatusBadge, TypeTag } from "../components/Layout";
+import { EXAM_TYPES, ExamType } from "../components/ExamExcuseForm";
 import SavedReplies from "../components/SavedReplies";
 import { kindOf } from "../kinds";
 import { useAuth } from "../auth";
@@ -11,6 +12,7 @@ import { markRead, subjectText } from "../threads";
 import { usePoll } from "../usePoll";
 
 interface AbsenceItem { course: string; session_type: "lecture" | "section" | "lab"; week: number }
+interface CourseItem { course: string; exam_type: ExamType | null; exam_date: string | null }
 
 /** A request as a conversation (WhatsApp is the bar): sticky header, folded request details, day-grouped bubbles,
  *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
@@ -25,6 +27,7 @@ export default function ThreadPage() {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [absence, setAbsence] = useState<AbsenceItem[]>([]);
   const [regrade, setRegrade] = useState<string[]>([]);
+  const [excuse, setExcuse] = useState<CourseItem[]>([]);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -45,7 +48,7 @@ export default function ThreadPage() {
       supabase.from("threads").select("*, students(name, group_code)").eq("id", tid).maybeSingle(),
       supabase.from("messages").select("*").eq("thread_id", tid).order("created_at"),
       supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course"),
-      supabase.from("regrade_items").select("course").eq("thread_id", tid).order("course"),
+      supabase.from("regrade_items").select("course, exam_type, exam_date").eq("thread_id", tid).order("course").order("exam_date"),
     ]);
     if (my !== seq.current) return;
     if (th.error || m.error || ab.error || rg.error) return setState((s) => (s === "ok" ? s : "error"));
@@ -55,7 +58,9 @@ export default function ThreadPage() {
     if (list.length !== seenCount.current) { seenCount.current = list.length; markRead(tid); }
     setMsgs(list);
     setAbsence((ab.data as AbsenceItem[]) ?? []);
-    setRegrade(((rg.data as { course: string }[]) ?? []).map((r) => r.course));
+    const items = (rg.data as CourseItem[]) ?? [];
+    setRegrade([...new Set(items.map((r) => r.course))]);
+    setExcuse(items.filter((r) => r.exam_type));
     setState("ok");
   }
 
@@ -159,7 +164,18 @@ export default function ThreadPage() {
               <li key={`${a.course}|${a.session_type}|${a.week}`}><b dir="ltr">{a.course}</b>
                 <span className="badge closed">{t(a.session_type === "section" ? "sectionType" : (a.session_type as Key))}</span><span className="badge closed num">{t("absenceWeek")} {a.week}</span></li>
             ))}
-            {thread.kind === "exam_clash" && regrade.length > 1
+            {thread.kind === "exam_excuse" && thread.excuse_reason && (
+              <li className="excuse-reason"><span>{t("excuseReasonLabel")}</span>
+                <span className={`badge ${thread.excuse_reason === "medical" ? "late" : "closed"}`}>
+                  <Icon name={thread.excuse_reason === "medical" ? "medical" : "note"} size={14} />{t(thread.excuse_reason === "medical" ? "reasonMedical" : "reasonOther")}</span>
+                {thread.excuse_reason === "medical" && !isStudent && <span className="hint">{t("medicalReportCheck")}</span>}</li>
+            )}
+            {excuse.length > 0 ? excuse.map((x) => (
+              <li key={`${x.course}|${x.exam_type}`}><b dir="ltr">{x.course}</b>
+                <span className="badge closed">{t(EXAM_TYPES.find((e) => e.k === x.exam_type)!.label)}</span>
+                {x.exam_date && <span className="badge closed num">{new Date(x.exam_date + "T12:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</span>}</li>
+            ))
+            : thread.kind === "exam_clash" && regrade.length > 1
               ? <li className="clash-pair">{regrade.map((c, i) => <span key={c} style={{ display: "contents" }}>{i > 0 && <span className="clash-link"><span className="clash-link-ico"><Icon name="clash" size={14} /></span>{t("clashSameTime")}</span>}<b><bdi>{c}</bdi></b></span>)}</li>
               : regrade.map((c) => <li key={c}><b dir="ltr">{c}</b></li>)}
           </ul>
