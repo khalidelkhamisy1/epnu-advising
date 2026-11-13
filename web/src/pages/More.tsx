@@ -5,7 +5,7 @@ import Icon from "../components/Icon";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { forgetDevice } from "../push";
-import { getTheme, nextTheme, setTheme, Theme } from "../theme";
+import { getTheme, nextTheme, setTheme, useTheme } from "../theme";
 import { supabase } from "../supabase";
 import { waLocal, WhatsappForm } from "../whatsapp";
 
@@ -22,8 +22,8 @@ export default function More() {
   const who = student ? profile?.student_id : profile?.staff_name;
   const [wa, setWa] = useState<string | null>(null);          // my WhatsApp number (staff, 0022)
   const [editWa, setEditWa] = useState(false);
-  const [theme, setThemeState] = useState<Theme>(getTheme());
-  const cycleTheme = () => { const n = nextTheme(getTheme()); setTheme(n); setThemeState(n); };   // read fresh: quick taps each move one step
+  const { theme } = useTheme();                                   // shared with the app-bar button
+  const cycleTheme = () => setTheme(nextTheme(getTheme()));       // read fresh: quick taps each move one step
   useEffect(() => {
     if (student || !profile?.staff_name) return;
     supabase.from("staff_contacts").select("whatsapp").eq("staff_name", profile.staff_name).maybeSingle()

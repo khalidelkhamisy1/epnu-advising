@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
 import { kindOf } from "../kinds";
 import { supabase } from "../supabase";
+import { isDark, setTheme, useTheme } from "../theme";
 import Icon from "./Icon";
 
 export function LangSwitch({ className = "btn ghost small" }: { className?: string }) {
@@ -20,7 +21,19 @@ export function LangSwitch({ className = "btn ghost small" }: { className?: stri
   );
 }
 
-/** Compact app bar: identity only. Install, notifications, language and sign-out live on the "More" page. */
+/** One tap between light and dark from the app bar (owner, 2026-11-13); "auto" stays in More → Appearance. */
+export function ThemeToggle() {
+  const { t } = useI18n();
+  const { dark } = useTheme();
+  return (
+    <button type="button" className="icon-btn theme-btn" onClick={() => setTheme(isDark() ? "light" : "dark")}
+      aria-label={t(dark ? "themeToLight" : "themeToDark")} title={t(dark ? "themeToLight" : "themeToDark")}>
+      <Icon name={dark ? "sun" : "moon"} size={20} />
+    </button>
+  );
+}
+
+/** Compact app bar: identity + the light/dark button. Install, notifications, language and sign-out live on "More". */
 export default function Layout({ children, full = false }: { children: ReactNode; full?: boolean }) {
   const { t } = useI18n();
   const { session } = useAuth();
@@ -34,7 +47,7 @@ export default function Layout({ children, full = false }: { children: ReactNode
             <div className="brand-sub">{t("faculty")}</div>
           </div>
         </Link>
-        {!session && <div className="top-actions"><LangSwitch className="btn ghost small" /></div>}
+        <div className="top-actions">{!session && <LangSwitch className="btn ghost small" />}<ThemeToggle /></div>
       </header>
       <main className={`content${full ? " full" : ""}`}>{children}</main>
     </div>

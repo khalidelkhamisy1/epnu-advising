@@ -271,6 +271,8 @@ const T = {
   continueWithoutNotify: { ar: "أكمل من غير إشعارات", en: "Continue without notifications" },
   appearance: { ar: "المظهر", en: "Appearance" },
   themeAuto: { ar: "تلقائي (زي الموبايل)", en: "Auto (like the device)" },
+  themeToDark: { ar: "الوضع الغامق", en: "Dark mode" },
+  themeToLight: { ar: "الوضع الفاتح", en: "Light mode" },
   themeLight: { ar: "فاتح", en: "Light" },
   themeDark: { ar: "غامق", en: "Dark" },
   examMidterm: { ar: "ميدتيرم", en: "Midterm" },

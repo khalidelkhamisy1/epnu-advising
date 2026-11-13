@@ -100,6 +100,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
   border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; cursor: pointer;
 }
 .topbar .icon-btn:hover { background: rgba(255, 255, 255, .12); }
+.topbar .theme-btn { color: #fff; flex: none; }
 
 .content {
   max-width: 760px; margin: 0 auto;
