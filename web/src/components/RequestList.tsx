@@ -1,12 +1,12 @@
-import { ReactNode } from "react";
+import { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { fmtTime, Lang, TZ, useI18n } from "../i18n";
 import { Thread } from "../supabase";
-import { isOverdue } from "../kinds";
+import { isOverdue, kindOf } from "../kinds";
 import { subjectText } from "../threads";
 import Icon from "./Icon";
-import { StatusBadge, TypeTag } from "./Layout";
+import { StatusBadge } from "./Layout";
 
 /** Today: the time; earlier: day and month (WhatsApp-style list dates). */
 function short(iso: string, lang: Lang) {
@@ -15,8 +15,8 @@ function short(iso: string, lang: Lang) {
   return new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", timeZone: TZ });
 }
 
-/** One list row per request. Line 1: who / what + status. Line 2: type, ID / subject + time. Unread dot at the start.
- *  The admin gets a delete button on each row (onDelete; the server allows only the admin, 0017). */
+/** One list row per request (redesign, owner 2026-11-13): a type tile (icon + colour, unread dot), then
+ *  line 1: who / what + time, line 2: type, subject / ID + status. The admin gets a delete button (onDelete, 0017). */
 export default function RequestList({ threads, compact = false, empty, onDelete }:
   { threads: Thread[] | null; compact?: boolean; empty: ReactNode; onDelete?: (th: Thread) => void }) {
   const { lang, t } = useI18n();
@@ -28,23 +28,30 @@ export default function RequestList({ threads, compact = false, empty, onDelete 
   return (
     <ul className="list req-list">
       {threads.map((th) => {
-        const plain = th.kind === "question" || !th.kind;
+        const k = kindOf(th.kind);
+        const plain = k.k === "question";
+        const kindLabel = t(k.label);
         const title = staff ? (th.students?.name ?? th.student_id) : subjectText(th, lang);
+        const showKind = staff || title !== kindLabel;
         return (
           <li key={th.id} className="rq-row">
             <Link to={`/thread/${th.id}`} className={`req-link${th.unread ? " unread" : ""}`}>
-              <span className="req-dot">{th.unread ? <span className="dot" aria-label={t("unreadCount")} /> : null}</span>
+              <span className="req-tile" style={{ "--k": `var(--t-${k.k})` } as CSSProperties}>
+                <Icon name={k.icon} size={20} />
+                {th.unread && <span className="req-unread" aria-label={t("unreadCount")} />}
+              </span>
               <div className="req-body">
                 <div className="req-line">
-                  <span className={`req-title${!staff && !plain ? ` type-tag ${th.kind}` : ""}`}><bdi>{title}</bdi></span>
-                  {staff && isOverdue(th.status, th.updated_at) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
+                  <span className="req-title"><bdi>{title}</bdi></span>
+                  <time className="req-time">{short(th.updated_at, lang)}</time>
                 </div>
                 <div className="req-line">
                   <span className="req-sub">
-                    {(staff || plain) && <TypeTag kind={th.kind} />}
-                    {staff && <span className="req-id">{plain && <><bdi>{th.subject}</bdi> · </>}<bdi className="num">{th.student_id}</bdi></span>}
+                    {showKind && <span className="req-kind">{kindLabel}</span>}
+                    {staff && plain && th.subject && <bdi className="req-subject">{th.subject}</bdi>}
+                    {staff && <bdi className="num req-sid">{th.student_id}</bdi>}
                   </span>
-                  <time className="req-time">{short(th.updated_at, lang)}</time>
+                  {staff && isOverdue(th.status, th.updated_at) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
                 </div>
               </div>
             </Link>
