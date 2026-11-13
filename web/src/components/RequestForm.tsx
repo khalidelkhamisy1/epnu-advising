@@ -10,7 +10,8 @@ interface Row { course: string; type: SessionType; weeks: number[] }   // severa
 const WEEKS = Array.from({ length: 15 }, (_, i) => i + 1);
 const TYPES: SessionType[] = ["lecture", "section", "lab"];
 
-/** Absence (course + type + week rows) or a course request (regrade, exam excuse, exam clash, withdrawal: course rows)
+/** Absence (course + type + week rows) or a plain course request (withdrawal; old regrade): course rows.
+ *  Exam excuse and exam clash have their own forms (ExamExcuseForm, ExamClashForm).
  *  + one comment -> one thread. Courses are the student's registered ones (0013); the server checks them again. */
 export default function RequestForm({ kind, onSent }: { kind: "absence" | CourseKind; onSent: (id?: number) => void }) {
   const { t } = useI18n();
@@ -26,8 +27,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      // a clash needs two courses: start with two rows (0019)
-      setRows(!names.length ? [] : kind === "exam_clash" ? [blank(""), blank("")] : [blank(names[0])]);   // clash: the student picks both
+      setRows(names.length ? [blank(names[0])] : []);
     });
   }, [kind]);
 
@@ -44,8 +44,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (rows.some((r) => !r.weeks.length)) return setErr(t("weekPick"));
       if (new Set(items.map((x) => `${x.course}|${x.type}|${x.week}`)).size !== items.length) return setErr(t("duplicateRow"));
       if (items.length > 30) return setErr(t("tooManyAbsences"));
-    } else if (kind === "exam_clash" && (rows.length < 2 || rows.some((r) => !r.course))) return setErr(t("clashPickBoth"));
-    else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
+    } else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
     setBusy(true);
     setErr("");
     const { data, error } = kind === "absence"
@@ -61,47 +60,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
   const max = kind === "absence" ? 30 : 20;
   return (
     <form onSubmit={send} className="stack">
-      {kind === "exam_clash" ? (
-        // one card: course A vs course B (owner, 2026-11-13)
-        // two slots joined by a "same time" link; the student's registered courses fill them (owner, 2026-11-13)
-        courses.length < 2 ? <p className="notice">{t("clashTwo")} <Link to="/my-courses">{t("navMyCourses")}</Link></p> : (
-          <fieldset className="clash-card">
-            <legend className="field-label">{t("clashPick")}</legend>
-            <div className="clash-slots">
-              {[0, 1].map((i) => {
-                const c = rows[i]?.course;
-                return (
-                  <div key={i} style={{ display: "contents" }}>
-                    {i === 1 && <div className="clash-link" aria-hidden="true"><span className="clash-link-ico"><Icon name="clash" size={16} /></span>{t("clashSameTime")}</div>}
-                    <button type="button" className={`clash-slot${c ? " filled" : ""}`} onClick={() => c && set(i, { course: "" })}
-                      aria-label={c ? `${t("removeRow")} ${c}` : t(i === 0 ? "clashCourseA" : "clashCourseB")}>
-                      <span className="clash-slot-n">{i + 1}</span>
-                      <span className="clash-slot-text">
-                        <span className="clash-slot-label">{t(i === 0 ? "clashCourseA" : "clashCourseB")}</span>
-                        {c ? <bdi className="clash-slot-name">{c}</bdi> : <span className="clash-slot-empty">{t("clashTapBelow")}</span>}
-                      </span>
-                      {c && <Icon name="x" size={16} />}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <span className="field-label" id="clash-courses">{t("clashYourCourses")}</span>
-            <div className="chip-pick" role="group" aria-labelledby="clash-courses">
-              {courses.map((c) => {
-                const at = rows.findIndex((r) => r.course === c);
-                const full = rows[0]?.course && rows[1]?.course;
-                return (
-                  <button type="button" key={c} aria-pressed={at >= 0} disabled={at < 0 && !!full} dir="ltr"
-                    onClick={() => (at >= 0 ? set(at, { course: "" }) : set(rows[0]?.course ? 1 : 0, { course: c }))}>
-                    {at >= 0 && <span className="chip-n">{at + 1}</span>}{c}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        )
-      ) : rows.map((r, i) => (
+      {rows.map((r, i) => (
         <fieldset key={i} className="req-row" style={{ margin: 0 }}>
           <div className="req-row-head">
             <b>{t("rowN")} {i + 1}</b>
@@ -139,7 +98,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
           )}
         </fieldset>
       ))}
-      {kind !== "exam_clash" && rows.length < max && (
+      {rows.length < max && (
         <button type="button" className="btn block" onClick={() => setRows((rs) => [...rs, { ...rs[rs.length - 1], weeks: [] }])}>
           <Icon name="plus" />{t("addRow")}
         </button>

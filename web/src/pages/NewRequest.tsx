@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
+import ExamClashForm from "../components/ExamClashForm";
 import ExamExcuseForm from "../components/ExamExcuseForm";
 import RequestForm from "../components/RequestForm";
 import { useI18n } from "../i18n";
@@ -54,7 +55,8 @@ export default function NewRequest() {
             <p className="notice">{t("pickCoursesFirst")}</p>
             <MyCourses embedded onSaved={() => setHasCourses(true)} />
           </>
-        ) : k === "exam_excuse" ? <ExamExcuseForm onSent={sent} /> : <RequestForm kind={k} onSent={sent} />}
+        ) : k === "exam_excuse" ? <ExamExcuseForm onSent={sent} />
+        : k === "exam_clash" ? <ExamClashForm onSent={sent} /> : <RequestForm kind={k} onSent={sent} />}
     </div>
   );
 }

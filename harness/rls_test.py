@@ -120,6 +120,7 @@ def probes(url, key, acc):
     out += probes_step15_16(url, key, acc, t, q)
     out += probes_step17(url, key, t, q)
     out += probes_step18(url, key, acc, t, q)
+    out += probes_step19(url, key, acc, t, q)
     return out
 
 
@@ -142,6 +143,46 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step19(url, key, acc, t, q):
+    """0024 exam clash cards: several cards per request, each = two courses + exam type + date, through start_exam_clash."""
+    out = []
+    sb = acc["student_b"]["login"]
+    dt = __import__("datetime")
+    today = dt.date.today().isoformat()
+    ids = [r["id"] for r in q("student_b", "courses?select=id&cohort=eq.Test&name=in.(Test%20Course,Test%20Course%202)")]
+    if len(ids) != 2:
+        return [("dev has 'Test Course' and 'Test Course 2' for step-19 probes", False)]
+    call(url, key, "POST", "/rest/v1/rpc/set_my_courses", t["student_b"], {"p_course_ids": ids})
+    def clash(cards, who="student_b"):
+        return call(url, key, "POST", "/rest/v1/rpc/start_exam_clash", t.get(who), {"p_cards": cards, "p_body": "rls_test 19"})
+    card = lambda a="Test Course", b="Test Course 2", ty="midterm", d=today: {"a": a, "b": b, "exam_type": ty, "exam_date": d}  # noqa: E731
+    out.append(("clash no longer goes the old way",
+                call(url, key, "POST", "/rest/v1/rpc/start_course_request", t["student_b"],
+                     {"p_kind": "exam_clash", "p_courses": ["Test Course", "Test Course 2"], "p_body": "x"})[0] >= 400))
+    out.append(("clash card needs an exam type", clash([card(ty="quiz")])[0] >= 400))
+    out.append(("clash card needs a date", clash([{"a": "Test Course", "b": "Test Course 2", "exam_type": "final"}])[0] >= 400))
+    out.append(("clash date far away is refused", clash([card(d=(dt.date.today() + dt.timedelta(days=400)).isoformat())])[0] >= 400))
+    out.append(("the same card twice is refused (either order)", clash([card(), card(a="Test Course 2", b="Test Course")])[0] >= 400))
+    out.append(("clash with an unregistered course is refused", clash([card(b="Medicinal Plants")])[0] >= 400))
+    out.append(("advisors cannot send a clash", clash([card()], who="advisor_a")[0] >= 400))
+    out.append(("no cards is refused", clash([])[0] >= 400))
+    code, tid = clash([card(), card(ty="final", d=(dt.date.today() + dt.timedelta(days=7)).isoformat())])
+    try:
+        out.append(("two clash cards in one request", code == 200))
+        if code == 200:
+            rows = q("student_b", f"regrade_items?select=course,exam_type,clash_group&thread_id=eq.{tid}")
+            out.append(("each card is two rows with its type and number",
+                        sorted((r["clash_group"], r["exam_type"], r["course"]) for r in rows) ==
+                        [(1, "midterm", "Test Course"), (1, "midterm", "Test Course 2"), (2, "final", "Test Course"), (2, "final", "Test Course 2")]))
+            out.append(("clash stays with the advisors (not course staff)", q("advisor_a", f"threads?select=id&id=eq.{tid}") == []))
+            call(url, key, "PATCH", f"/rest/v1/regrade_items?thread_id=eq.{tid}", t["student_b"], {"clash_group": 5})
+            out.append(("cards cannot be changed afterwards",
+                        sorted({r["clash_group"] for r in q("student_b", f"regrade_items?select=clash_group&thread_id=eq.{tid}")}) == [1, 2]))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
     return out
 
 
@@ -187,8 +228,6 @@ def probes_step18(url, key, acc, t, q):
                         sorted(i["exam_type"] for i in q("student_b", f"regrade_items?select=exam_type&thread_id=eq.{tid}")) == ["midterm", "practical"]
                         and q("student_b", f"threads?select=excuse_reason&id=eq.{tid}") == [{"excuse_reason": "medical"}]))
         out.append(("other reason is accepted", ex([row(c="Test Course 2", ty="final")], "other")[0] == 200))
-        out.append(("clash still takes the same course rows", call(url, key, "POST", "/rest/v1/rpc/start_course_request", t["student_b"],
-                    {"p_kind": "exam_clash", "p_courses": ["Test Course", "Test Course 2"], "p_body": "rls_test 18"})[0] == 200))
     finally:
         call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
     return out
@@ -206,7 +245,10 @@ def probes_step15_16(url, key, acc, t, q):
     rpc("student_b", "set_my_courses", {"p_course_ids": ids})
     req = lambda kind, courses, who="student_b": rpc(who, "start_course_request", {"p_kind": kind, "p_courses": courses, "p_body": "rls_test 15"})  # noqa: E731
     out.append(("unknown request type refused", req("complaint", ["Test Course"])[0] >= 400))
-    out.append(("a clash needs two courses", req("exam_clash", ["Test Course"])[0] >= 400))
+    clash = lambda cards, who="student_b": rpc(who, "start_exam_clash", {"p_cards": cards, "p_body": "rls_test 15"})  # noqa: E731
+    today15 = __import__("datetime").date.today().isoformat()
+    out.append(("a clash needs two different courses",
+                clash([{"a": "Test Course", "b": "Test Course", "exam_type": "midterm", "exam_date": today15}])[0] >= 400))
     out.append(("new types refuse an unregistered course", req("withdraw", ["Medicinal Plants"])[0] >= 400))
     out.append(("advisor cannot send a new-type request", req("withdraw", ["Test Course"], "advisor_a")[0] >= 400))
     out.append(("new kinds cannot be set directly",
@@ -214,7 +256,7 @@ def probes_step15_16(url, key, acc, t, q):
     today = __import__("datetime").date.today().isoformat()
     c1, ex = rpc("student_b", "start_exam_excuse", {"p_items": [{"course": "Test Course", "exam_type": "midterm", "exam_date": today}],
                                                     "p_reason": "other", "p_body": "rls_test 15"})
-    c2, cl = req("exam_clash", ["Test Course", "Test Course 2"])
+    c2, cl = clash([{"a": "Test Course", "b": "Test Course 2", "exam_type": "midterm", "exam_date": today15}])
     c3, wd = req("withdraw", ["Test Course 2"])
     if not (c1 == c2 == c3 == 200):
         return out + [("step-15 setup: student_b sends three new requests", False)]

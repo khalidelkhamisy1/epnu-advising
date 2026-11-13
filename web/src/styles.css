@@ -600,6 +600,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .details .detail-rows li.clash-pair { display: grid; gap: 0; align-items: center; }
 .clash-pair .clash-link { height: 32px; padding-inline-start: 0; }
 .clash-pair .clash-link::before { inset-inline-start: 13px; }
+.clash-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.clash-card-head b { color: var(--t-exam_clash); }
+.details .detail-rows li.clash-pair + li.clash-pair { border-top: 1px solid var(--line); padding-top: var(--s3); margin-top: var(--s1); }
 
 /* exam excuse (0023): callouts, reason options, report checklist */
 .callout { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.6; }

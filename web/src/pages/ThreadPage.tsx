@@ -12,7 +12,7 @@ import { markRead, subjectText } from "../threads";
 import { usePoll } from "../usePoll";
 
 interface AbsenceItem { course: string; session_type: "lecture" | "section" | "lab"; week: number }
-interface CourseItem { course: string; exam_type: ExamType | null; exam_date: string | null }
+interface CourseItem { course: string; exam_type: ExamType | null; exam_date: string | null; clash_group: number | null }
 
 /** A request as a conversation (WhatsApp is the bar): sticky header, folded request details, day-grouped bubbles,
  *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
@@ -38,6 +38,11 @@ export default function ThreadPage() {
   const seq = useRef(0);               // poll and send can overlap: only the newest load writes
   const seenCount = useRef(-1);        // mark read once per new message, outside any state updater
   const isStudent = profile?.role === "student";
+  const examLabel = (k: ExamType) => t(EXAM_TYPES.find((e) => e.k === k)!.label);
+  const shortDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" });
+  // exam excuse rows (0023) and clash cards (0024) both live in regrade_items
+  const clashCards = [...excuse.filter((x) => x.clash_group).reduce((m, x) => m.set(x.clash_group!, [...(m.get(x.clash_group!) ?? []), x]), new Map<number, CourseItem[]>())]
+    .sort((a, b) => a[0] - b[0]);
   const isAdmin = profile?.role === "admin";
   const me = session?.user.id;
 
@@ -48,7 +53,7 @@ export default function ThreadPage() {
       supabase.from("threads").select("*, students(name, group_code)").eq("id", tid).maybeSingle(),
       supabase.from("messages").select("*").eq("thread_id", tid).order("created_at"),
       supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course"),
-      supabase.from("regrade_items").select("course, exam_type, exam_date").eq("thread_id", tid).order("course").order("exam_date"),
+      supabase.from("regrade_items").select("course, exam_type, exam_date, clash_group").eq("thread_id", tid).order("clash_group").order("course").order("exam_date"),
     ]);
     if (my !== seq.current) return;
     if (th.error || m.error || ab.error || rg.error) return setState((s) => (s === "ok" ? s : "error"));
@@ -60,7 +65,7 @@ export default function ThreadPage() {
     setAbsence((ab.data as AbsenceItem[]) ?? []);
     const items = (rg.data as CourseItem[]) ?? [];
     setRegrade([...new Set(items.map((r) => r.course))]);
-    setExcuse(items.filter((r) => r.exam_type));
+    setExcuse(items.filter((r) => r.exam_type));   // excuse rows and clash cards; clash cards are grouped below
     setState("ok");
   }
 
@@ -170,10 +175,19 @@ export default function ThreadPage() {
                   <Icon name={thread.excuse_reason === "medical" ? "medical" : "note"} size={14} />{t(thread.excuse_reason === "medical" ? "reasonMedical" : "reasonOther")}</span>
                 {thread.excuse_reason === "medical" && !isStudent && <span className="hint">{t("medicalReportCheck")}</span>}</li>
             )}
-            {excuse.length > 0 ? excuse.map((x) => (
+            {clashCards.length > 0 ? clashCards.map(([g, two]) => (
+              // 0024: one block per clash card: number, exam type, date, then the two courses
+              <li key={g} className="clash-pair">
+                <span className="clash-card-head"><b>{t("clashN")} {g}</b>
+                  {two[0].exam_type && <span className="badge closed">{examLabel(two[0].exam_type)}</span>}
+                  {two[0].exam_date && <span className="badge closed num">{shortDate(two[0].exam_date)}</span>}</span>
+                {two.map((x, i) => <span key={x.course} style={{ display: "contents" }}>{i > 0 && <span className="clash-link"><span className="clash-link-ico"><Icon name="clash" size={14} /></span>{t("clashSameTime")}</span>}<b><bdi>{x.course}</bdi></b></span>)}
+              </li>
+            ))
+            : thread.kind === "exam_excuse" && excuse.length > 0 ? excuse.map((x) => (
               <li key={`${x.course}|${x.exam_type}`}><b dir="ltr">{x.course}</b>
-                <span className="badge closed">{t(EXAM_TYPES.find((e) => e.k === x.exam_type)!.label)}</span>
-                {x.exam_date && <span className="badge closed num">{new Date(x.exam_date + "T12:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</span>}</li>
+                <span className="badge closed">{examLabel(x.exam_type!)}</span>
+                {x.exam_date && <span className="badge closed num">{shortDate(x.exam_date)}</span>}</li>
             ))
             : thread.kind === "exam_clash" && regrade.length > 1
               ? <li className="clash-pair">{regrade.map((c, i) => <span key={c} style={{ display: "contents" }}>{i > 0 && <span className="clash-link"><span className="clash-link-ico"><Icon name="clash" size={14} /></span>{t("clashSameTime")}</span>}<b><bdi>{c}</bdi></b></span>)}</li>
