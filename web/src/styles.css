@@ -535,3 +535,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .install-sheet .notice { text-align: start; width: 100%; }
 .install-actions { width: 100%; display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
 @media (min-width: 960px) { .sheet-backdrop { align-items: center; } .install-sheet { border-radius: var(--r-lg); } }
+
+/* staff WhatsApp (0022) */
+.wa-link { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; min-height: 28px; border-radius: var(--r-pill);
+  background: #e7f6ec; color: #11683a; font-size: var(--fs-xs); font-weight: 700; text-decoration: none; vertical-align: middle; white-space: nowrap; }
+.wa-link:hover { background: #d3efdd; }
+.hello .advisors span { display: inline-flex; align-items: center; gap: var(--s2); }
+.hello .advisors .wa-link { background: #fff; color: #11683a; padding: 0 8px; min-height: 24px; }
+.staff-name { white-space: normal; }
+.course-staff li > span { line-height: 2; }
+.wa-hero { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #e7f6ec; color: #11683a; }

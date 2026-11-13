@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppActions from "../components/AppActions";
 import Icon from "../components/Icon";
@@ -5,6 +6,7 @@ import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { forgetDevice } from "../push";
 import { supabase } from "../supabase";
+import { waLocal, WhatsappForm } from "../whatsapp";
 
 /** Everything that is not one of the four main places: courses / duties / admin, app settings, account. */
 export default function More() {
@@ -17,6 +19,13 @@ export default function More() {
     if (session) supabase.rpc("set_lang", { l: next });
   };
   const who = student ? profile?.student_id : profile?.staff_name;
+  const [wa, setWa] = useState<string | null>(null);          // my WhatsApp number (staff, 0022)
+  const [editWa, setEditWa] = useState(false);
+  useEffect(() => {
+    if (student || !profile?.staff_name) return;
+    supabase.from("staff_contacts").select("whatsapp").eq("staff_name", profile.staff_name).maybeSingle()
+      .then(({ data }) => setWa((data as { whatsapp: string } | null)?.whatsapp ?? null));
+  }, [profile?.staff_name, student]);
 
   return (
     <div className="page">
@@ -30,9 +39,19 @@ export default function More() {
         <ul className="menu-list">
           {student && <li><Link to="/my-courses"><Icon name="book" className="ico" />{t("navMyCourses")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
           {!student && <li><Link to="/duties"><Icon name="briefcase" className="ico" />{t("navDuties")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
+          {!student && profile?.staff_name && (
+            <li><button onClick={() => setEditWa((v) => !v)} aria-expanded={editWa}><Icon name="whatsapp" className="ico" />{t("whatsappNumber")}
+              <span className="val" dir="ltr">{wa ? waLocal(wa) : "—"}</span></button></li>
+          )}
           {profile?.role === "admin" && <li><Link to="/admin"><Icon name="shield" className="ico" />{t("navAdmin")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
         </ul>
       </section>
+
+      {editWa && (
+        <section className="card">
+          <WhatsappForm current={wa} onSaved={(n) => { setWa(n); setEditWa(false); }} onCancel={() => setEditWa(false)} />
+        </section>
+      )}
 
       <h2 className="group-title">{t("appSection")}</h2>
       <section className="card flush">

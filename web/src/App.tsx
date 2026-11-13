@@ -19,6 +19,7 @@ import NewRequest from "./pages/NewRequest";
 import StudentHome from "./pages/StudentHome";
 import StudentRequests from "./pages/StudentRequests";
 import ThreadPage from "./pages/ThreadPage";
+import { RequireWhatsapp } from "./whatsapp";
 
 /** Admin tables get the wide layout; every other screen is the mobile-first column. */
 function Shell({ children }: { children: ReactNode }) {
@@ -43,6 +44,15 @@ function Routed() {
     );
   if (!profile) return <Layout><div className="card narrow">{t("noProfile")}</div></Layout>;
   if (profile.must_choose_password) return <Layout><FirstLogin /></Layout>;
+  // staff enter their WhatsApp number once before anything else (owner, 2026-11-13)
+  if (profile.staff_name && profile.role !== "student")
+    return <RequireWhatsapp staffName={profile.staff_name}><Main /></RequireWhatsapp>;
+  return <Main />;
+}
+
+function Main() {
+  const { profile } = useAuth();
+  if (!profile) return null;
   const student = profile.role === "student";
   // registered courses are asked inside the new-request flow when an absence / regrade needs them (owner, 2026-11-13)
   return (

@@ -18,6 +18,8 @@
 - TA duties come from the per-TA reports and must agree with the summary tables (`harness/build_data.py` checks).
 - TA names in different spellings map through `data/aliases.json`; an unmapped name stops the import.
 - National ID and phone: never in chat, logs, web code, migrations or commits. Only admin pages read them.
+  Exception (owner, 2026-11-13): a staff member's own WhatsApp number (`staff_contacts`, 0022), entered by them
+  and shown to all students as a wa.me link. Student numbers never leave admin pages.
 - Every new table gets RLS in the same migration; `harness/rls_test.py` must pass after any schema change.
 - Fix flagged lines locally; never regenerate a whole file to fix one finding.
 - Before saying "done": `python harness/step_done.py <changed files>` and show its output.

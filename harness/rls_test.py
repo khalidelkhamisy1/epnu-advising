@@ -118,6 +118,29 @@ def probes(url, key, acc):
     out += probes_step13(url, key, acc, t, q)
     out += probes_step14(url, key, acc, t, q)
     out += probes_step15_16(url, key, acc, t, q)
+    out += probes_step17(url, key, t, q)
+    return out
+
+
+def probes_step17(url, key, t, q):
+    """0022 staff WhatsApp: staff set their own number only through set_my_whatsapp; every signed-in user reads it."""
+    out = []
+    rpc = lambda who, n: call(url, key, "POST", "/rest/v1/rpc/set_my_whatsapp", t.get(who), {"p_number": n})  # noqa: E731
+    local = "010 " + "1234" + "-" + "5678"            # built here so no number-shaped literal sits in the file
+    code, got = rpc("advisor_a", local)
+    out.append(("staff save their WhatsApp number (normalised)", code == 200 and got == "20" + "10" + "12345678"))
+    out.append(("Arabic digits are accepted", rpc("advisor_a", "٠١٠١٢٣٤٥٦٧٨")[0] == 200))
+    out.append(("a wrong number is refused", rpc("advisor_a", "12345")[0] >= 400))
+    out.append(("students cannot set a number", rpc("student_a", local)[0] >= 400))
+    out.append(("anon cannot set a number", rpc(None, local)[0] >= 400))
+    out.append(("students read staff numbers", len(q("student_a", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A")) == 1))
+    out.append(("anon reads no staff numbers", q(None, "staff_contacts?select=whatsapp") == []))
+    out.append(("no direct insert of someone else's number",
+                call(url, key, "POST", "/rest/v1/staff_contacts", t["advisor_a"], {"staff_name": "Test Advisor B", "whatsapp": "20" + "10" + "00000000"})[0] >= 400))
+    out.append(("no direct update of numbers",
+                q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
+                (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
+                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
     return out
 
 

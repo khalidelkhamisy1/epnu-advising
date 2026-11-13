@@ -7,6 +7,7 @@ import { fmtDate, useI18n } from "../i18n";
 import { supabase, Thread } from "../supabase";
 import { myThreads } from "../threads";
 import { usePoll } from "../usePoll";
+import { useStaffWhatsapp, WaLink } from "../whatsapp";
 
 interface Me { id: string; name: string | null; group_code: string | null; cohort: string }
 interface CourseStaff { course: string; coordinator: string | null; attendance: string | null }
@@ -43,6 +44,10 @@ export default function StudentHome() {
   useEffect(() => { load(); }, [profile?.student_id]);
   usePoll(async () => { const l = await myThreads(session?.user.id, 3); if (l) setThreads(l); });
 
+  const split = (s: string | null) => (s ? s.split("، ").filter(Boolean) : []);
+  const wa = useStaffWhatsapp([...advisors, ...(staff ?? []).flatMap((c) => [...split(c.coordinator), ...split(c.attendance)])]);
+  const people = (s: string | null) => split(s).length === 0 ? "—" : split(s).map((n, i) => (
+    <span key={n} className="staff-name">{i > 0 && "، "}{n} <WaLink name={n} map={wa} /></span>));
   const first = (me?.name ?? "").split(" ")[0];
   return (
     <div className="page">
@@ -52,7 +57,7 @@ export default function StudentHome() {
           <p className="sub">{me ? `${me.id} · ${t("group")} ${me.group_code ?? "-"} · ${me.cohort}` : " "}</p>
         </div>
         {advisors.length > 0 && (
-          <div className="advisors" aria-label={t("myAdvisors")}>{advisors.map((a) => <span key={a}>{a}</span>)}</div>
+          <div className="advisors" aria-label={t("myAdvisors")}>{advisors.map((a) => <span key={a}>{a}<WaLink name={a} map={wa} /></span>)}</div>
         )}
         <Link to="/new" className="btn primary lg block"><Icon name="plus" />{t("newRequest")}</Link>
       </section>
@@ -72,8 +77,8 @@ export default function StudentHome() {
               {staff.map((c) => (
                 <li key={c.course}>
                   <b dir="ltr">{c.course}</b>
-                  <span><span className="muted">{t("courseCoordinator")}:</span> {c.coordinator ?? "—"}</span>
-                  <span><span className="muted">{t("attendanceCoordinator")}:</span> {c.attendance ?? "—"}</span>
+                  <span><span className="muted">{t("courseCoordinator")}:</span> {people(c.coordinator)}</span>
+                  <span><span className="muted">{t("attendanceCoordinator")}:</span> {people(c.attendance)}</span>
                 </li>
               ))}
             </ul>
