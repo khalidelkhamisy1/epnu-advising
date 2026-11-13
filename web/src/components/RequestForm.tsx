@@ -27,7 +27,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
       // a clash needs two courses: start with two rows (0019)
-      setRows(!names.length ? [] : kind === "exam_clash" && names.length > 1 ? [blank(names[0]), blank(names[1])] : [blank(names[0])]);
+      setRows(!names.length ? [] : kind === "exam_clash" ? [blank(""), blank("")] : [blank(names[0])]);   // clash: the student picks both
     });
   }, [kind]);
 
@@ -44,8 +44,8 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (rows.some((r) => !r.weeks.length)) return setErr(t("weekPick"));
       if (new Set(items.map((x) => `${x.course}|${x.type}|${x.week}`)).size !== items.length) return setErr(t("duplicateRow"));
       if (items.length > 30) return setErr(t("tooManyAbsences"));
-    } else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
-    if (kind === "exam_clash" && rows.length < 2) return setErr(t("clashTwo"));
+    } else if (kind === "exam_clash" && (rows.length < 2 || rows.some((r) => !r.course))) return setErr(t("clashPickBoth"));
+    else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
     setBusy(true);
     setErr("");
     const { data, error } = kind === "absence"
@@ -63,19 +63,42 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
     <form onSubmit={send} className="stack">
       {kind === "exam_clash" ? (
         // one card: course A vs course B (owner, 2026-11-13)
+        // two slots joined by a "same time" link; the student's registered courses fill them (owner, 2026-11-13)
         courses.length < 2 ? <p className="notice">{t("clashTwo")} <Link to="/my-courses">{t("navMyCourses")}</Link></p> : (
           <fieldset className="clash-card">
             <legend className="field-label">{t("clashPick")}</legend>
-            {rows.slice(0, 2).map((r, i) => (
-              <div key={i} className="clash-side">
-                {i === 1 && <span className="clash-vs" aria-label={t("clashWith")}>VS</span>}
-                <label>{t(i === 0 ? "clashCourseA" : "clashCourseB")}
-                  <select value={r.course} onChange={(e) => set(i, { course: e.target.value })} dir="ltr">
-                    {courses.map((c) => <option key={c} value={c} disabled={c === rows[1 - i]?.course}>{c}</option>)}
-                  </select>
-                </label>
-              </div>
-            ))}
+            <div className="clash-slots">
+              {[0, 1].map((i) => {
+                const c = rows[i]?.course;
+                return (
+                  <div key={i} style={{ display: "contents" }}>
+                    {i === 1 && <div className="clash-link" aria-hidden="true"><span className="clash-link-ico"><Icon name="clash" size={16} /></span>{t("clashSameTime")}</div>}
+                    <button type="button" className={`clash-slot${c ? " filled" : ""}`} onClick={() => c && set(i, { course: "" })}
+                      aria-label={c ? `${t("removeRow")} ${c}` : t(i === 0 ? "clashCourseA" : "clashCourseB")}>
+                      <span className="clash-slot-n">{i + 1}</span>
+                      <span className="clash-slot-text">
+                        <span className="clash-slot-label">{t(i === 0 ? "clashCourseA" : "clashCourseB")}</span>
+                        {c ? <bdi className="clash-slot-name">{c}</bdi> : <span className="clash-slot-empty">{t("clashTapBelow")}</span>}
+                      </span>
+                      {c && <Icon name="x" size={16} />}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <span className="field-label" id="clash-courses">{t("clashYourCourses")}</span>
+            <div className="chip-pick" role="group" aria-labelledby="clash-courses">
+              {courses.map((c) => {
+                const at = rows.findIndex((r) => r.course === c);
+                const full = rows[0]?.course && rows[1]?.course;
+                return (
+                  <button type="button" key={c} aria-pressed={at >= 0} disabled={at < 0 && !!full} dir="ltr"
+                    onClick={() => (at >= 0 ? set(at, { course: "" }) : set(rows[0]?.course ? 1 : 0, { course: c }))}>
+                    {at >= 0 && <span className="chip-n">{at + 1}</span>}{c}
+                  </button>
+                );
+              })}
+            </div>
           </fieldset>
         )
       ) : rows.map((r, i) => (

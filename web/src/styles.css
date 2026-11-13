@@ -546,11 +546,34 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .course-staff li > span { line-height: 2; }
 .wa-hero { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #e7f6ec; color: #11683a; }
 
-/* exam clash: course A vs course B in one card */
-.clash-card { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 4px; min-width: 0; }
-.clash-card legend { padding: 0 4px; }
-.clash-side { display: grid; gap: 4px; min-width: 0; }
-.clash-side select { width: 100%; min-width: 0; }
-.clash-vs { justify-self: center; margin: 6px 0 2px; padding: 4px 12px; border-radius: 999px; background: var(--t-exam_clash); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .08em; }
-.detail-rows .clash-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.clash-pair .clash-vs { margin: 0; }
+/* exam clash: two slots joined by a "same time" link, filled from the student's registered courses */
+.clash-card { margin: 0; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); display: grid; gap: var(--s3); min-width: 0; }
+.clash-card legend { padding: 0 var(--s1); }
+.clash-slots { display: grid; min-width: 0; }
+.clash-slot {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: var(--s3) var(--s4);
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-2);
+  font: inherit; color: var(--ink); text-align: start; cursor: default;
+}
+.clash-slot.filled { border: 1.5px solid var(--t-exam_clash); background: #fdf5e8; cursor: pointer; }
+.clash-slot-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--line); color: var(--muted); font-weight: 800; font-size: var(--fs-sm); }
+.clash-slot.filled .clash-slot-n { background: var(--t-exam_clash); color: #fff; }
+.clash-slot-text { flex: 1; min-width: 0; display: grid; }
+.clash-slot-label { font-size: var(--fs-xs); color: var(--muted); }
+.clash-slot-name { font-weight: 700; overflow-wrap: anywhere; }
+.clash-slot-empty { color: var(--muted); }
+.clash-link { position: relative; display: flex; align-items: center; gap: var(--s2); height: 40px; padding-inline-start: 18px; font-size: var(--fs-sm); font-weight: 700; color: var(--t-exam_clash); }
+.clash-link::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 31px; border-inline-start: 2px dashed var(--t-exam_clash); opacity: .45; }
+.clash-link-ico { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--t-exam_clash); color: #fff; box-shadow: 0 0 0 4px var(--surface); }
+.chip-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip-pick button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.chip-pick button[aria-pressed="true"] { border-color: var(--t-exam_clash); background: #fdf5e8; color: #6e4306; }
+.chip-pick button:disabled { opacity: .45; cursor: not-allowed; }
+.chip-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-pill); background: var(--t-exam_clash); color: #fff; font-size: var(--fs-xs); font-weight: 800; }
+/* conversation details: the same pair, stacked */
+.details .detail-rows li.clash-pair { display: grid; gap: 0; align-items: center; }
+.clash-pair .clash-link { height: 32px; padding-inline-start: 0; }
+.clash-pair .clash-link::before { inset-inline-start: 13px; }
