@@ -26,8 +26,8 @@ export default function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-logos">
-          <img src="/epnu-logo.png" alt="EPNU" />
-          <img src="/pharmacy-logo.png" alt="Faculty of Pharmacy" />
+          <img src="/epnu-logo.webp" alt="EPNU" width={72} height={72} />
+          <img src="/pharmacy-logo.webp" alt="Faculty of Pharmacy" width={72} height={72} />
         </div>
         <h1>{t("appName")}</h1>
         <p className="muted">{t("faculty")}</p>

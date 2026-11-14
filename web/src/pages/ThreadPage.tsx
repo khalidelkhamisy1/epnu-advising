@@ -36,7 +36,8 @@ export default function ThreadPage() {
   const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);               // poll and send can overlap: only the newest load writes
-  const seenCount = useRef(-1);        // mark read once per new message, outside any state updater
+  const seenCount = useRef(-1);
+  const itemsFor = useRef<number | null>(null);   // which thread the details were read for        // mark read once per new message, outside any state updater
   const isStudent = profile?.role === "student";
   const examLabel = (k: ExamType) => t(EXAM_TYPES.find((e) => e.k === k)!.label);
   const shortDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" });
@@ -49,23 +50,28 @@ export default function ThreadPage() {
   async function load() {
     const my = ++seq.current;
     const tid = Number(id);
+    // the request's details never change after sending: read them once per thread, then poll only status + messages
+    const firstLoad = itemsFor.current !== tid;
     const [th, m, ab, rg] = await Promise.all([
       supabase.from("threads").select("*, students(name, group_code)").eq("id", tid).maybeSingle(),
       supabase.from("messages").select("*").eq("thread_id", tid).order("created_at"),
-      supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course"),
-      supabase.from("regrade_items").select("course, exam_type, exam_date, clash_group").eq("thread_id", tid).order("clash_group").order("course").order("exam_date"),
+      firstLoad ? supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course") : null,
+      firstLoad ? supabase.from("regrade_items").select("course, exam_type, exam_date, clash_group").eq("thread_id", tid).order("clash_group").order("course").order("exam_date") : null,
     ]);
     if (my !== seq.current) return;
-    if (th.error || m.error || ab.error || rg.error) return setState((s) => (s === "ok" ? s : "error"));
+    if (th.error || m.error || ab?.error || rg?.error) return setState((s) => (s === "ok" ? s : "error"));
     if (!th.data) return setState("missing");
     const list = (m.data as Message[]) ?? [];
     setThread(th.data as Thread);
     if (list.length !== seenCount.current) { seenCount.current = list.length; markRead(tid); }
     setMsgs(list);
-    setAbsence((ab.data as AbsenceItem[]) ?? []);
-    const items = (rg.data as CourseItem[]) ?? [];
-    setRegrade([...new Set(items.map((r) => r.course))]);
-    setExcuse(items.filter((r) => r.exam_type));   // excuse rows and clash cards; clash cards are grouped below
+    if (ab && rg) {
+      itemsFor.current = tid;
+      setAbsence((ab.data as AbsenceItem[]) ?? []);
+      const items = (rg.data as CourseItem[]) ?? [];
+      setRegrade([...new Set(items.map((r) => r.course))]);
+      setExcuse(items.filter((r) => r.exam_type));   // excuse rows and clash cards; clash cards are grouped below
+    }
     setState("ok");
   }
 

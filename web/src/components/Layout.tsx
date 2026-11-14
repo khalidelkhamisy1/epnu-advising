@@ -41,7 +41,7 @@ export default function Layout({ children, full = false }: { children: ReactNode
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand" aria-label={t("appName")}>
-          <img src="/pharmacy-logo.png" alt="" className="logo" />
+          <img src="/pharmacy-logo-sm.webp" alt="" className="logo" width={36} height={36} />
           <div>
             <div className="brand-title">{t("appName")}</div>
             <div className="brand-sub">{t("faculty")}</div>

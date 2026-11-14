@@ -38,6 +38,10 @@ export async function enablePush(): Promise<"ok" | "denied" | "error"> {
 
 /** Re-link an existing permission/subscription to whoever is signed in now (no prompt). */
 export async function saveSubscription(): Promise<boolean> {
+  try { return await save(); } catch { return false; }     // e.g. "push service not available": never an unhandled error
+}
+
+async function save(): Promise<boolean> {
   if (!pushSupported() || Notification.permission !== "granted") return false;
   let { reg, sub } = await currentSubscription();
   if (!sub) {

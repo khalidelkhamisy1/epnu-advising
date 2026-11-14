@@ -42,8 +42,18 @@ export interface Message {
 
 /** Groups this staff member advises. The admin can read every row, so advisor pages must scope by this,
  *  never by "whatever RLS returns" (step-7 verifier). */
+// A staff member's groups change rarely (admin action), but the inbox and the tab bar ask every few seconds:
+// keep the answer for 5 minutes (optimisation, 2026-11-14). A failed read is not cached.
+const groupCache = new Map<string, { at: number; codes: string[] }>();
+const GROUP_TTL = 5 * 60e3;
 export async function myGroupCodes(staffName: string | null | undefined): Promise<string[]> {
   if (!staffName) return [];
-  const { data } = await supabase.from("group_advisors").select("group_code").eq("staff_name", staffName);
-  return ((data as { group_code: string }[]) ?? []).map((g) => g.group_code).sort();
+  const hit = groupCache.get(staffName);
+  if (hit && Date.now() - hit.at < GROUP_TTL) return hit.codes;
+  const { data, error } = await supabase.from("group_advisors").select("group_code").eq("staff_name", staffName);
+  const codes = ((data as { group_code: string }[]) ?? []).map((g) => g.group_code).sort();
+  if (!error) groupCache.set(staffName, { at: Date.now(), codes });
+  return codes;
 }
+/** After the admin changes group advisors, forget the cached lists. */
+export const clearGroupCache = () => groupCache.clear();

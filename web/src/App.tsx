@@ -1,25 +1,52 @@
-import { ReactNode, useEffect } from "react";
+import { lazy, ReactNode, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import { InstallPrompt } from "./components/AppActions";
 import { AuthProvider, useAuth } from "./auth";
 import { I18nProvider, useI18n } from "./i18n";
-import AdminHome from "./admin/AdminHome";
 import Nav from "./components/Nav";
 import RequireNotifications from "./components/RequireNotifications";
-import AdvisorDuties from "./pages/AdvisorDuties";
-import AdvisorGroup from "./pages/AdvisorGroup";
 import AdvisorInbox from "./pages/AdvisorInbox";
-import AdvisorStudent from "./pages/AdvisorStudent";
-import { AdvisorOfficeHours, StudentOfficeHours } from "./pages/OfficeHours";
 import FirstLogin from "./pages/FirstLogin";
 import Login from "./pages/Login";
-import More from "./pages/More";
-import MyCourses from "./pages/MyCourses";
-import NewRequest from "./pages/NewRequest";
 import StudentHome from "./pages/StudentHome";
-import StudentRequests from "./pages/StudentRequests";
-import ThreadPage from "./pages/ThreadPage";
+
+// Code splitting (optimisation, 2026-11-14): each role's home page ships in the first file; every other page is its
+// own chunk loaded on first visit, so a student never downloads the admin or advisor pages.
+const pages = {
+  thread: () => import("./pages/ThreadPage"),
+  newRequest: () => import("./pages/NewRequest"),
+  requests: () => import("./pages/StudentRequests"),
+  more: () => import("./pages/More"),
+  officeHours: () => import("./pages/OfficeHours"),
+  myCourses: () => import("./pages/MyCourses"),
+  group: () => import("./pages/AdvisorGroup"),
+  student: () => import("./pages/AdvisorStudent"),
+  duties: () => import("./pages/AdvisorDuties"),
+  admin: () => import("./admin/AdminHome"),
+};
+const ThreadPage = lazy(pages.thread);
+const NewRequest = lazy(pages.newRequest);
+const StudentRequests = lazy(pages.requests);
+const More = lazy(pages.more);
+const StudentOfficeHours = lazy(() => pages.officeHours().then((m) => ({ default: m.StudentOfficeHours })));
+const AdvisorOfficeHours = lazy(() => pages.officeHours().then((m) => ({ default: m.AdvisorOfficeHours })));
+const MyCourses = lazy(pages.myCourses);
+const AdvisorGroup = lazy(pages.group);
+const AdvisorStudent = lazy(pages.student);
+const AdvisorDuties = lazy(pages.duties);
+const AdminHome = lazy(pages.admin);
+
+/** After the first screen is up, fetch the pages this role opens most, while the browser is idle. */
+function usePrefetch(student: boolean) {
+  useEffect(() => {
+    const go = () => (student ? [pages.thread, pages.newRequest, pages.requests, pages.more]
+      : [pages.thread, pages.group, pages.student, pages.more]).forEach((f) => f().catch(() => {}));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(go) : window.setTimeout(go, 1500);
+    return () => { if (!w.requestIdleCallback) clearTimeout(id); };
+  }, [student]);
+}
 import { RequireWhatsapp } from "./whatsapp";
 import { hideSplash } from "./splash";
 
@@ -58,12 +85,14 @@ function Routed() {
 
 function Main() {
   const { profile } = useAuth();
+  const student = profile?.role === "student";
+  usePrefetch(student);                       // hooks before the early return
   if (!profile) return null;
-  const student = profile.role === "student";
   // registered courses are asked inside the new-request flow when an absence / regrade needs them (owner, 2026-11-13)
   return (
     <Shell>
       <Nav />
+      <Suspense fallback={<div className="skeleton" style={{ height: 180 }} aria-busy="true" />}>
       <Routes>
         <Route path="/" element={student ? <StudentHome /> : <AdvisorInbox />} />
         <Route path="/thread/:id" element={<ThreadPage />} />
@@ -79,6 +108,7 @@ function Main() {
         {profile.role === "admin" && <Route path="/admin" element={<AdminHome />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </Shell>
   );
 }

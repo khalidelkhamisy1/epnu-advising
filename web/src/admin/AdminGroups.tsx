@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
 import { useI18n } from "../i18n";
-import { supabase } from "../supabase";
+import { clearGroupCache, supabase } from "../supabase";
 
 interface Group { code: string; cohort: string; number: number; expected_count: number }
 interface GA { group_code: string; staff_name: string }
@@ -39,6 +39,7 @@ export default function AdminGroups() {
     const name = pick[code];
     if (!name) return;
     const { error } = await supabase.from("group_advisors").insert({ group_code: code, staff_name: name });
+    clearGroupCache();
     if (error) setErr(t("error"));
     load();
   }
@@ -47,6 +48,7 @@ export default function AdminGroups() {
     const last = ga.filter((x) => x.group_code === code).length <= 1;
     if (!window.confirm(last ? t("lastAdvisor") : `${t("remove")} ${name} — ${code}?`)) return;
     const { error } = await supabase.from("group_advisors").delete().eq("group_code", code).eq("staff_name", name);
+    clearGroupCache();
     if (error) setErr(t("error"));
     load();
   }
