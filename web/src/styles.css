@@ -144,6 +144,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
   .tabbar a.active { background: var(--blue-50); }
   .tabbar a:hover:not(.active) { background: var(--surface-2); }
   .tabbar .count { position: static; margin-inline-start: auto; }
+  .tabbar .nav-credit { display: block; margin-top: auto; padding: var(--s3) var(--s2) 0; border-top: 1px solid var(--line); text-align: start; line-height: 1.6; }
   .content { margin-inline-start: 232px; padding: var(--s5) var(--s6) var(--s6); }
   .content, .content.full { max-width: none; }
   .content > * { max-width: 880px; margin-inline: auto; }
@@ -520,6 +521,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .login-card { background: var(--surface); border-radius: 20px; padding: var(--s6) var(--s5); width: 100%; max-width: 400px; text-align: center; box-shadow: var(--shadow-2); }
 .login-card form { text-align: start; margin: var(--s5) 0 var(--s3); display: flex; flex-direction: column; gap: var(--s3); }
 .login-card .btn { width: 100%; }
+.login-page { grid-template-rows: 1fr auto; }
+/* developer credit (owner, 2026-11-14): quiet text, never a card */
+.dev-credit { margin: 0; font-size: var(--fs-xs); color: var(--muted); text-align: center; }
+.dev-credit b { font-weight: 700; color: var(--ink-2); }
+.dev-credit.full { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s3) 0 var(--s2); line-height: 1.6; }
+.dev-credit.full .dev-label { font-weight: 800; color: var(--t-exam_clash); letter-spacing: .04em; }
+.dev-credit.full b { font-size: var(--fs-sm); color: var(--ink); }
+.login-credit { align-self: end; padding-top: var(--s4); color: #c9d6ec; }
+.login-credit b { color: #fff; }
+.nav-credit { display: none; }
 .login-logos { display: flex; justify-content: center; gap: var(--s4); margin-bottom: var(--s3); }
 .login-logos img { width: 72px; height: 72px; object-fit: contain; }
 

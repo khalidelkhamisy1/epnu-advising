@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppActions from "../components/AppActions";
+import DevCredit from "../components/DevCredit";
 import { NotifyTipRow } from "../components/NotifyTips";
 import NudgePrefs from "../components/NudgePrefs";
 import Icon from "../components/Icon";
@@ -79,6 +80,7 @@ export default function More() {
         </ul>
       </section>
       <p className="hint" style={{ textAlign: "center" }}>{t("retentionNote")}</p>
+      <DevCredit full />
     </div>
   );
 }

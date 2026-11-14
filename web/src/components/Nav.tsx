@@ -6,6 +6,7 @@ import { Key, useI18n } from "../i18n";
 import { myGroupCodes, supabase } from "../supabase";
 import { myThreads } from "../threads";
 import { usePoll } from "../usePoll";
+import DevCredit from "./DevCredit";
 import Icon, { IconName } from "./Icon";
 
 interface Item { to: string; label: Key; icon: IconName; count?: number }
@@ -61,6 +62,7 @@ export default function Nav() {
           {!!it.count && <span className="count" aria-label={`${it.count}`}>{it.count > 99 ? "99+" : it.count}</span>}
         </NavLink>
       ))}
+      <DevCredit className="nav-credit" />
     </nav>
   );
 }

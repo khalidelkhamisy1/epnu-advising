@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import DevCredit from "../components/DevCredit";
 import { LangSwitch } from "../components/Layout";
 import { useI18n } from "../i18n";
 import { loginEmail, supabase } from "../supabase";
@@ -47,6 +48,7 @@ export default function Login() {
         </form>
         <div className="center"><LangSwitch /></div>
       </div>
+      <DevCredit className="login-credit" />
     </div>
   );
 }
