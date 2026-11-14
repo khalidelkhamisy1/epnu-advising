@@ -57,7 +57,9 @@ Deno.serve(async (req) => {
     for (const r of rows ?? []) {
       const payload = JSON.stringify({ title: r.title, body: r.body, url: `/thread/${r.thread_id}`, tag: `thread-${r.thread_id}` });
       try {
-        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: 86400 });
+        // urgency "high": the push service delivers at once, even to a phone in battery saving / doze (owner, 2026-11-14)
+        await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload,
+          { TTL: 86400, urgency: "high" });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;

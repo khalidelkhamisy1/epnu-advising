@@ -449,6 +449,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 }
 .menu-list a:hover, .menu-list button:hover { background: var(--surface-2); }
 .menu-list .ico { color: var(--navy); }
+.menu-list .menu-note { padding: 0 var(--s4) var(--s4); }
+.menu-list .menu-note + li { border-top: 1px solid var(--line); }
+.menu-list .menu-note li + li { border-top: 0; }
+.chev.open { transform: rotate(-90deg); }
+[dir="ltr"] .chev.open { transform: rotate(90deg); }
 .menu-list .val { margin-inline-start: auto; color: var(--muted); font-size: var(--fs-sm); }
 .menu-list .danger { color: var(--danger); }
 .menu-list .danger .ico { color: var(--danger); }

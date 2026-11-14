@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppActions from "../components/AppActions";
+import { NotifyTipRow } from "../components/NotifyTips";
 import Icon from "../components/Icon";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
@@ -60,6 +61,7 @@ export default function More() {
       <section className="card flush">
         <ul className="menu-list">
           <AppActions />
+          <NotifyTipRow />
           <li><button onClick={cycleTheme}><Icon name="moon" className="ico" />{t("appearance")}
             <span className="val">{t(theme === "auto" ? "themeAuto" : theme === "light" ? "themeLight" : "themeDark")}</span></button></li>
           <li><button onClick={switchLang}><Icon name="globe" className="ico" />{t("language")}<span className="val">{lang === "ar" ? "English" : "العربية"}</span></button></li>

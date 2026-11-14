@@ -4,6 +4,7 @@ import { enablePush, forgetDevice, isIOS, isStandalone, pushSupported, saveSubsc
 import { supabase } from "../supabase";
 import Icon from "./Icon";
 import Layout from "./Layout";
+import { NotifyTipSheet, platform, tipSeen } from "./NotifyTips";
 
 // Notifications are required (owner, 2026-11-13): nobody uses the site until this device allows them.
 // Browsers only ask after a tap, so this is a screen with one button, not a silent switch-on.
@@ -28,6 +29,7 @@ export default function RequireNotifications({ children }: { children: ReactNode
   const [state, setState] = useState<State>(current);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [tip, setTip] = useState(false);       // pop-up steps, once, right after turning notifications on
 
   // link this device to whoever is signed in (also after a permission given in the browser settings)
   useEffect(() => { if (state === "ok" && pushSupported() && Notification.permission === "granted") saveSubscription(); }, [state]);
@@ -53,7 +55,9 @@ export default function RequireNotifications({ children }: { children: ReactNode
     const r = await enablePush();
     setBusy(false);
     if (r === "error") setErr(t("error"));
-    setState(current());
+    const next = current();
+    if (next === "ok" && platform() && !tipSeen()) setTip(true);
+    setState(next);
   }
   function skip() {
     try { sessionStorage.setItem(SKIP_KEY, "1"); } catch { /* ignore */ }
@@ -61,7 +65,7 @@ export default function RequireNotifications({ children }: { children: ReactNode
   }
   async function signOut() { await forgetDevice(); await supabase.auth.signOut(); }
 
-  if (state === "ok") return <>{children}</>;
+  if (state === "ok") return <>{children}{tip && <NotifyTipSheet onClose={() => setTip(false)} />}</>;
   const steps = state === "denied" ? ["notifyStepLock", "notifyStepAllow", "notifyStepBack"] as const
     : state === "ios" ? ["iosStepSafari", "iosStepShare", "iosStepAdd", "iosStepOpen"] as const : null;
   return (
