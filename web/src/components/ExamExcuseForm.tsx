@@ -6,8 +6,8 @@ import Icon from "./Icon";
 
 // Exam excuse (0023, owner 2026-11-13): per course the exam type and date; one reason for the request.
 // Medical: the form only tells the student what the report must include (official Republic-eagle stamp).
-// Courses (owner, 2026-11-14): tap the courses as chips; each picked course gets its own card (exam type + date),
-// and a card can be repeated for a second exam of the same course.
+// Several excuses in one request (owner, 2026-11-14): one card per course, the course picked from a drop-down list;
+// a course already in another card is greyed out, so each card is a different course.
 export type ExamType = "midterm" | "practical" | "final";
 export const EXAM_TYPES: { k: ExamType; label: Key }[] = [
   { k: "midterm", label: "examMidterm" }, { k: "practical", label: "examPractical" }, { k: "final", label: "examFinal" },
@@ -33,27 +33,18 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setRows([]);
+      setRows([{ course: "", type: "midterm", date: "" }]);
     });
   }, []);
 
-  const picked = (c: string) => rows.some((r) => r.course === c);
-  // a new card starts with the exam type of the last card: several courses missed in one exam period share it
-  const toggleCourse = (c: string) => {
-    setErr("");
-    setRows((rs) => (rs.some((r) => r.course === c) ? rs.filter((r) => r.course !== c)
-      : [...rs, { course: c, type: rs[rs.length - 1]?.type ?? "midterm", date: "" }]));
-  };
-  const addExam = (i: number) => setRows((rs) => {
-    const used = rs.filter((r) => r.course === rs[i].course).map((r) => r.type);
-    const type = EXAM_TYPES.find((x) => !used.includes(x.k))?.k;
-    return type ? [...rs.slice(0, i + 1), { course: rs[i].course, type, date: "" }, ...rs.slice(i + 1)] : rs;
-  });
+  const usedElsewhere = (c: string, i: number) => rows.some((r, j) => j !== i && r.course === c);
+  // a new card starts with the exam type of the last one: excuses in one exam period usually share it
+  const addCard = () => setRows((rs) => [...rs, { course: "", type: rs[rs.length - 1]?.type ?? "midterm", date: "" }]);
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!rows.length) return setErr(t("excusePickCourse"));
+    if (!rows.length || rows.some((r) => !r.course)) return setErr(t("excusePickCourse"));
     if (rows.some((r) => !r.date)) return setErr(t("examDatePick"));
     if (rows.some((r) => r.date < min || r.date > max)) return setErr(t("examDateRange"));
     if (new Set(rows.map((r) => `${r.course}|${r.type}`)).size !== rows.length) return setErr(t("examRowRepeated"));
@@ -79,50 +70,37 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
         <p><b>{t("excuseStrongTitle")}</b> {t("excuseStrongBody")}</p>
       </div>
 
-      <div className="stack" style={{ gap: 6 }}>
-        <span className="field-label" id="ex-courses">{t("excuseCourses")}
-          {rows.length > 0 && <span className="num"> · {new Set(rows.map((r) => r.course)).size}</span>}</span>
-        <span className="hint">{t("excuseCoursesHint")}</span>
-        <div className="chips wrap course-chips" role="group" aria-labelledby="ex-courses">
-          {courses.map((c) => (
-            <button type="button" key={c} className="chip" aria-pressed={picked(c)} onClick={() => toggleCourse(c)}>
-              {picked(c) && <Icon name="check" size={16} />}<bdi dir="ltr">{c}</bdi>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {rows.map((r, i) => {
-        const nth = rows.slice(0, i).filter((x) => x.course === r.course).length;     // 0 = first exam of this course
-        const more = rows.filter((x) => x.course === r.course).length < EXAM_TYPES.length;
-        const lastOfCourse = !rows.slice(i + 1).some((x) => x.course === r.course);
-        return (
-          <fieldset key={`${r.course}|${i}`} className="req-row excuse-card" style={{ margin: 0 }}>
-            <div className="req-row-head">
-              <b className="excuse-course"><bdi>{r.course}</bdi></b>
-              {nth > 0 && <span className="badge closed">{t("excuseAnotherExam")}</span>}
+      {rows.map((r, i) => (
+        <fieldset key={i} className="req-row excuse-card" style={{ margin: 0 }}>
+          <div className="req-row-head">
+            <b className="excuse-n">{t("excuseN")} {i + 1}</b>
+            {rows.length > 1 && (
               <button type="button" className="icon-btn" aria-label={t("removeRow")}
                 onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Icon name="x" size={18} /></button>
-            </div>
-            <div className="stack" style={{ gap: 6 }}>
-              <span className="field-label" id={`etype-${i}`}>{t("examType")}</span>
-              <div className="segmented" role="group" aria-labelledby={`etype-${i}`}>
-                {EXAM_TYPES.map((x) => (
-                  <button type="button" key={x.k} aria-pressed={r.type === x.k} onClick={() => set(i, { type: x.k })}>{t(x.label)}</button>
-                ))}
-              </div>
-            </div>
-            <label>{t("examDate")}
-              <input type="date" dir="ltr" required min={min} max={max} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
-            </label>
-            {more && lastOfCourse && (
-              <button type="button" className="btn ghost small" style={{ alignSelf: "flex-start" }} onClick={() => addExam(i)}>
-                <Icon name="plus" size={16} />{t("excuseAddExam")}
-              </button>
             )}
-          </fieldset>
-        );
-      })}
+          </div>
+          <label>{t("absenceCourse")}
+            <select value={r.course} onChange={(e) => { set(i, { course: e.target.value }); setErr(""); }} dir="ltr" required>
+              <option value="" disabled>{t("pickCourse")}</option>
+              {courses.map((c) => <option key={c} value={c} disabled={usedElsewhere(c, i)}>{c}</option>)}
+            </select>
+          </label>
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="field-label" id={`etype-${i}`}>{t("examType")}</span>
+            <div className="segmented" role="group" aria-labelledby={`etype-${i}`}>
+              {EXAM_TYPES.map((x) => (
+                <button type="button" key={x.k} aria-pressed={r.type === x.k} onClick={() => set(i, { type: x.k })}>{t(x.label)}</button>
+              ))}
+            </div>
+          </div>
+          <label>{t("examDate")}
+            <input type="date" dir="ltr" required min={min} max={max} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
+          </label>
+        </fieldset>
+      ))}
+      {rows.length < Math.min(courses.length, 20) && (
+        <button type="button" className="btn block" onClick={addCard}><Icon name="plus" />{t("excuseAddCourse")}</button>
+      )}
 
       <div className="stack" style={{ gap: 8 }}>
         <span className="field-label" id="reason">{t("excuseReason")}</span>
