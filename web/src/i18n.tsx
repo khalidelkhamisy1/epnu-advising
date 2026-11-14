@@ -101,7 +101,6 @@ const T = {
   supportWay: { ar: "تحب نتكلم إزاي؟", en: "How would you like to talk?" },
   supportWayChat: { ar: "رسايل هنا", en: "Messages here" },
   supportWayMeet: { ar: "مقابلة مع المرشد", en: "Meet my advisor" },
-  supportUrgent: { ar: "لو حاسس إنك في خطر دلوقتي أو ممكن تأذي نفسك، كلّم الإسعاف 123 أو روح أقرب طوارئ فورًا، ومتستناش الرد.", en: "If you feel in danger right now or might hurt yourself, call the ambulance on 123 or go to the nearest emergency room now; do not wait for a reply." },
   supportTopicLine: { ar: "الموضوع", en: "Topic" },
   supportWayLine: { ar: "طريقة التواصل المفضلة", en: "Preferred way to talk" },
   kindQuestion: { ar: "سؤال عام", en: "General question" },

@@ -53,7 +53,6 @@ export default function SupportForm({ onSent }: { onSent: (id?: number) => void 
           ))}
         </div>
       </div>
-      <p className="hint support-urgent"><Icon name="alert" size={16} />{t("supportUrgent")}</p>
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
     </form>
