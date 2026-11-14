@@ -588,6 +588,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .clash-link { position: relative; display: flex; align-items: center; gap: var(--s2); height: 40px; padding-inline-start: 18px; font-size: var(--fs-sm); font-weight: 700; color: var(--t-exam_clash); }
 .clash-link::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 31px; border-inline-start: 2px dashed var(--t-exam_clash); opacity: .45; }
 .clash-link-ico { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--t-exam_clash); color: var(--on-type); box-shadow: 0 0 0 4px var(--surface); }
+.clash-selects { display: grid; min-width: 0; }
+.clash-select { gap: 6px; min-width: 0; }
+.clash-selects .clash-link { height: 40px; padding-inline-start: 0; margin-top: 4px; }
+.clash-selects .clash-link::before { inset-inline-start: 13px; }
+.clash-selects .clash-link-ico { width: 26px; height: 26px; }
+.clash-select-label { display: inline-flex; align-items: center; gap: var(--s2); }
+.clash-select .clash-slot-n { width: 24px; height: 24px; font-size: var(--fs-xs); }
+.clash-select.filled .clash-slot-n { background: var(--t-exam_clash); color: var(--on-type); }
+.clash-select.filled select { border-color: var(--t-exam_clash); background-color: var(--clash-tint); font-weight: 700; }
+.clash-select select { min-width: 0; text-overflow: ellipsis; }
 .chip-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip-pick button {
   display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--r-pill);

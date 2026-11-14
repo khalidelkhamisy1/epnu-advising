@@ -30,15 +30,6 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
   }, []);
 
   const set = (i: number, patch: Partial<Card>) => setCards((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
-  /** tap a course: fill the card's first empty slot, or empty the slot it already sits in */
-  const pick = (i: number, name: string) => {
-    const c = cards[i];
-    if (c.a === name) return set(i, { a: "" });
-    if (c.b === name) return set(i, { b: "" });
-    if (!c.a) return set(i, { a: name });
-    if (!c.b) return set(i, { b: name });
-  };
-
   async function send(e: FormEvent) {
     e.preventDefault();
     if (cards.some((c) => !c.a || !c.b)) return setErr(t("clashPickBoth"));
@@ -71,32 +62,20 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
               </button>
             )}
           </div>
-          <div className="clash-slots">
+          {/* two drop-down lists joined by the "same time" link (owner, 2026-11-14: saves space) */}
+          <div className="clash-selects">
             {(["a", "b"] as const).map((side, s) => (
               <div key={side} style={{ display: "contents" }}>
                 {s === 1 && <div className="clash-link" aria-hidden="true"><span className="clash-link-ico"><Icon name="clash" size={16} /></span>{t("clashSameTime")}</div>}
-                <button type="button" className={`clash-slot${c[side] ? " filled" : ""}`} onClick={() => c[side] && set(i, { [side]: "" })}
-                  aria-label={c[side] ? `${t("removeRow")} ${c[side]}` : t(s === 0 ? "clashCourseA" : "clashCourseB")}>
-                  <span className="clash-slot-n">{s + 1}</span>
-                  <span className="clash-slot-text">
-                    <span className="clash-slot-label">{t(s === 0 ? "clashCourseA" : "clashCourseB")}</span>
-                    {c[side] ? <bdi className="clash-slot-name">{c[side]}</bdi> : <span className="clash-slot-empty">{t("clashTapBelow")}</span>}
-                  </span>
-                  {c[side] && <Icon name="x" size={16} />}
-                </button>
+                <label className={`clash-select${c[side] ? " filled" : ""}`}>
+                  <span className="clash-select-label"><span className="clash-slot-n">{s + 1}</span>{t(s === 0 ? "clashCourseA" : "clashCourseB")}</span>
+                  <select value={c[side]} required dir="ltr" onChange={(e) => set(i, { [side]: e.target.value })}>
+                    <option value="" disabled>{t("clashChooseCourse")}</option>
+                    {courses.map((name) => <option key={name} value={name} disabled={name === c[side === "a" ? "b" : "a"]}>{name}</option>)}
+                  </select>
+                </label>
               </div>
             ))}
-          </div>
-          <span className="field-label" id={`clash-courses-${i}`}>{t("clashYourCourses")}</span>
-          <div className="chip-pick" role="group" aria-labelledby={`clash-courses-${i}`}>
-            {courses.map((name) => {
-              const at = c.a === name ? 1 : c.b === name ? 2 : 0;
-              return (
-                <button type="button" key={name} aria-pressed={at > 0} disabled={!at && !!c.a && !!c.b} dir="ltr" onClick={() => pick(i, name)}>
-                  {at > 0 && <span className="chip-n">{at}</span>}{name}
-                </button>
-              );
-            })}
           </div>
           <div className="stack" style={{ gap: 6 }}>
             <span className="field-label" id={`ctype-${i}`}>{t("examType")}</span>

@@ -319,6 +319,7 @@ const T = {
   clashCourseA: { ar: "المادة الأولى", en: "First course" },
   clashCourseB: { ar: "المادة التانية", en: "Second course" },
   clashWith: { ar: "متعارضة مع", en: "clashes with" },
+  clashChooseCourse: { ar: "اختار المادة", en: "Choose a course" },
   clashN: { ar: "تعارض", en: "Clash" },
   addClash: { ar: "إضافة تعارض تاني", en: "Add another clash" },
   clashRepeated: { ar: "نفس التعارض متكرر (نفس المادتين والنوع والتاريخ).", en: "A clash is repeated (same two courses, type and date)." },
