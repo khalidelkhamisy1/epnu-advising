@@ -126,6 +126,7 @@ def probes(url, key, acc):
     out += probes_step22(url, key, acc, t, q)
     out += probes_step23(url, key, acc, t, q)
     out += probes_step24(url, key, acc, t, q)
+    out += probes_step25(url, key, acc, t, q)
     return out
 
 
@@ -148,6 +149,27 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step25(url, key, acc, t, q):
+    """0031: a staff member turns WhatsApp contact off; students then cannot read the number at all."""
+    out = []
+    on = lambda who, v: call(url, key, "POST", "/rest/v1/rpc/set_my_whatsapp_on", t.get(who), {"p_on": v})[0]  # noqa: E731
+    row = "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"
+    if not q("advisor_a", row):
+        return [("dev: Test Advisor A has a WhatsApp number for step-25 probes", False)]
+    try:
+        out.append(("staff switch WhatsApp off", on("advisor_a", False) == 200))
+        out.append(("students cannot read a number that is off", q("student_a", row) == []))
+        out.append(("other staff cannot read it either", q("advisor_a2", row) == []))
+        out.append(("the owner and the admin still read it", len(q("advisor_a", row)) == 1 and len(q("admin", row)) == 1))
+        out.append(("students cannot use the switch", on("student_a", True) >= 400 and on(None, True) >= 400))
+        out.append(("the switch cannot be written directly", call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A",
+                    t["advisor_a"], {"whatsapp_on": True})[0] >= 400 or q("student_a", row) == []))
+    finally:
+        on("advisor_a", True)
+    out.append(("switching back on shows it again", len(q("student_a", row)) == 1))
     return out
 
 

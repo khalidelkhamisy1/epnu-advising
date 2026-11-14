@@ -25,13 +25,23 @@ export default function More() {
   const who = student ? profile?.student_id : profile?.staff_name;
   const [wa, setWa] = useState<string | null>(null);          // my WhatsApp number (staff, 0022)
   const [editWa, setEditWa] = useState(false);
+  const [waOn, setWaOn] = useState(true);                      // students see my WhatsApp link (0031)
+  const [waErr, setWaErr] = useState(false);
   const { theme } = useTheme();                                   // shared with the app-bar button
   const cycleTheme = () => setTheme(nextTheme(getTheme()));       // read fresh: quick taps each move one step
   useEffect(() => {
     if (student || !profile?.staff_name) return;
-    supabase.from("staff_contacts").select("whatsapp").eq("staff_name", profile.staff_name).maybeSingle()
-      .then(({ data }) => setWa((data as { whatsapp: string } | null)?.whatsapp ?? null));
+    supabase.from("staff_contacts").select("whatsapp, whatsapp_on").eq("staff_name", profile.staff_name).maybeSingle()
+      .then(({ data }) => { const r = data as { whatsapp: string; whatsapp_on: boolean } | null;
+        setWa(r?.whatsapp ?? null); setWaOn(r?.whatsapp_on ?? true); });
   }, [profile?.staff_name, student]);
+
+  async function flipWa() {
+    const next = !waOn;
+    setWaOn(next); setWaErr(false);
+    const { error } = await supabase.rpc("set_my_whatsapp_on", { p_on: next });
+    if (error) { setWaOn(!next); setWaErr(true); }
+  }
 
   return (
     <div className="page">
@@ -49,10 +59,18 @@ export default function More() {
             <li><button onClick={() => setEditWa((v) => !v)} aria-expanded={editWa}><Icon name="whatsapp" className="ico" />{t("whatsappNumber")}
               <span className="val" dir="ltr">{wa ? waLocal(wa) : "—"}</span></button></li>
           )}
+          {!student && profile?.staff_name && wa && (
+            <li><button role="switch" aria-checked={waOn} onClick={flipWa} className="switch-row">
+              <span className="grow"><span className="switch-label">{t("waContact")}</span>
+                <span className="hint">{t(waOn ? "waContactOn" : "waContactOff")}</span></span>
+              <span className="switch" aria-hidden="true" />
+            </button></li>
+          )}
           {profile?.role === "admin" && <li><Link to="/admin"><Icon name="shield" className="ico" />{t("navAdmin")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
         </ul>
       </section>
 
+      {waErr && <div className="error" role="alert">{t("error")}</div>}
       {editWa && (
         <section className="card">
           <WhatsappForm current={wa} onSaved={(n) => { setWa(n); setEditWa(false); }} onCancel={() => setEditWa(false)} />

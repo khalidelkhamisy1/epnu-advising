@@ -76,6 +76,9 @@ const T = {
   closeDone: { ar: "إغلاق الطلب", en: "Close request" },
   closedByAdvisor: { ar: "المحادثة دي انتهت وهتتمسح بكرة. لو محتاج حاجة تانية ابعت طلب جديد.", en: "This conversation has ended and will be deleted tomorrow. Send a new request if you need anything else." },
   // 0030: end button, who replied, coordinator-led requests
+  waContact: { ar: "التواصل بالواتساب", en: "WhatsApp contact" },
+  waContactOn: { ar: "مفتوح: الطلاب شايفين زرار واتساب جنب اسمك.", en: "On: students see a WhatsApp button next to your name." },
+  waContactOff: { ar: "مقفول: الطلاب مش شايفين رقمك. رقمك محفوظ ترجّعه بضغطة.", en: "Off: students cannot see your number. It stays saved; turn it back on any time." },
   endChat: { ar: "إنهاء المحادثة", en: "End conversation" },
   endChatHint: { ar: "خلّصت المطلوب؟ أنهِ المحادثة عشان الطالب ميبعتش فيها تاني.", en: "Done? End it so the student cannot post here again." },
   confirmEnd: { ar: "إنهاء المحادثة؟ الطالب مش هيقدر يبعت فيها تاني، وهتتمسح بكرة. الأرقام بتفضل في تقرير الجودة.", en: "End this conversation? The student cannot post here again and it is deleted tomorrow. The numbers stay in the quality report." },
