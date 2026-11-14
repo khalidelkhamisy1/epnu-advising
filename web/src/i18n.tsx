@@ -46,6 +46,7 @@ const T = {
   inboxEmptyHint: { ar: "أي طلب جديد من طلاب مجموعتك هيظهر هنا.", en: "New requests from your groups will appear here." },
   details: { ar: "تفاصيل الطلب", en: "Request details" },
   sendRequest: { ar: "إرسال الطلب", en: "Send request" },
+  sentSplit: { ar: "اتبعت. عملنا طلب منفصل لكل مادة، عشان كل منسق يرد على مادته.", en: "Sent. Each course got its own request, so each coordinator answers their course." },
   sentOk: { ar: "اتبعت لمرشدك. هيوصلك إشعار لما يرد.", en: "Sent to your advisor. You will be notified of the reply." },
   writeMessage: { ar: "اكتب رسالة", en: "Write a message" },
   pickCoursesFirst: { ar: "قبل الطلب ده، اختار المواد اللي مسجلها الترم ده.", en: "Before this request, pick the courses you are registered in this term." },

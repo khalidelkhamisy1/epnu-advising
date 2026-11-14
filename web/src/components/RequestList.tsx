@@ -49,6 +49,7 @@ export default function RequestList({ threads, compact = false, empty, onDelete 
                   <span className="req-sub">
                     {showKind && <span className="req-kind">{kindLabel}</span>}
                     {staff && plain && th.subject && <bdi className="req-subject">{th.subject}</bdi>}
+                    {staff && !plain && th.subject.includes(": ") && <bdi className="req-subject" dir="ltr">{th.subject.split(" / ")[1]?.split(": ")[1]}</bdi>}
                     {staff && <bdi className="num req-sid">{th.student_id}</bdi>}
                   </span>
                   {staff && isOverdue(th.status, th.updated_at) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Icon from "../components/Icon";
 import RequestList from "../components/RequestList";
 import { useAuth } from "../auth";
@@ -15,6 +15,9 @@ export default function StudentRequests() {
   const { session } = useAuth();
   const [all, setAll] = useState<Thread[] | null>(null);
   const [f, setF] = useState<F>("all");
+  const loc = useLocation();
+  const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);   // 0033: split per course
+  useEffect(() => { if (toast) { const h = setTimeout(() => setToast(false), 5000); return () => clearTimeout(h); } }, [toast]);
   const load = async () => { const l = await myThreads(session?.user.id); if (l) setAll(l); };
   useEffect(() => { load(); }, [session?.user.id]);
   usePoll(load);
@@ -34,6 +37,7 @@ export default function StudentRequests() {
           <div className="empty"><span className="ico"><Icon name="inbox" size={26} /></span>
             <b>{t("noRequestsYet")}</b><span>{t("noRequestsHint")}</span></div>} />
       </section>
+      {toast && <div className="toast" role="status" onClick={() => setToast(false)}>{t("sentSplit")}</div>}
       <Link to="/new" className="fab"><Icon name="plus" />{t("newRequest")}</Link>
     </div>
   );

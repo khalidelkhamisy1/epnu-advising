@@ -58,7 +58,8 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
     });
     setBusy(false);
     if (error) return setErr(t("error"));          // keep what the student chose and typed
-    onSent(typeof data === "number" ? data : undefined);
+    const several = new Set(rows.map((r) => r.course)).size > 1;          // 0033: one conversation per course
+    onSent(typeof data === "number" && !several ? data : undefined);
   }
 
   if (courses === null) return err ? <div className="error" role="alert">{err}</div> : <div className="skeleton" style={{ height: 180 }} />;

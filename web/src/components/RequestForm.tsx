@@ -52,7 +52,9 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       : await supabase.rpc("start_course_request", { p_kind: kind, p_courses: rows.map((r) => r.course), p_body: body.trim() });
     setBusy(false);
     if (error) return setErr(t("error"));          // keep what the student chose and typed
-    onSent(typeof data === "number" ? data : undefined);
+    // 0033: an absence in several courses becomes one conversation per course -> show the list
+    const several = kind === "absence" && new Set(items.map((x) => x.course)).size > 1;
+    onSent(typeof data === "number" && !several ? data : undefined);
   }
 
   if (courses === null) return err ? <div className="error" role="alert">{err}</div> : <div className="skeleton" style={{ height: 180 }} />;

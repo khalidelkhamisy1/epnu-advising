@@ -128,6 +128,7 @@ def probes(url, key, acc):
     out += probes_step24(url, key, acc, t, q)
     out += probes_step25(url, key, acc, t, q)
     out += probes_step26(url, key, acc, t, q)
+    out += probes_step27(url, key, acc, t, q)
     return out
 
 
@@ -150,6 +151,45 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step27(url, key, acc, t, q):
+    """0033: an absence / exam excuse in two courses becomes two conversations, each reaching only its course's coordinator."""
+    out = []
+    sb = acc["student_b"]["login"]
+    rpc = lambda fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t["student_b"], body)  # noqa: E731
+    ids = [r["id"] for r in q("student_b", "courses?select=id&cohort=eq.Test&name=in.(Test%20Course,Test%20Course%202)")]
+    if len(ids) != 2:
+        return [("dev has two Test courses for step-27 probes", False)]
+    rpc("set_my_courses", {"p_course_ids": ids})
+    try:
+        c, _ = rpc("start_absence", {"p_items": [{"course": "Test Course", "type": "lecture", "week": 2},
+                                                 {"course": "Test Course", "type": "section", "week": 3},
+                                                 {"course": "Test Course 2", "type": "lecture", "week": 2}], "p_body": "rls_test 27"})
+        th = q("student_b", "threads?select=id,subject&kind=eq.absence&order=id")
+        out.append(("an absence in two courses makes two conversations", c == 200 and len(th) == 2))
+        if len(th) == 2:
+            a, b = th
+            out.append(("each conversation names its course", a["subject"].endswith("Absence: Test Course") and b["subject"].endswith("Absence: Test Course 2")))
+            out.append(("each keeps only its course's rows",
+                        sorted(r["week"] for r in q("student_b", f"absence_items?select=week&thread_id=eq.{a['id']}")) == [2, 3]
+                        and q("student_b", f"absence_items?select=course&thread_id=eq.{b['id']}") == [{"course": "Test Course 2"}]))
+            # on dev Test Advisor A takes attendance in both test courses: one coordinator row per conversation
+            out.append(("each conversation reaches its own course's attendance coordinator",
+                        [len(q("advisor_a", f"thread_staff?select=via&thread_id=eq.{x['id']}")) for x in th] == [1, 1]
+                        and q("advisor_a2", f"threads?select=id&id=in.({a['id']},{b['id']})") == []))
+            out.append(("every conversation carries the student's message",
+                        all(len(q("student_b", f"messages?select=id&thread_id=eq.{x['id']}")) == 1 for x in th)))
+        c, _ = rpc("start_exam_excuse", {"p_items": [{"course": "Test Course", "exam_type": "midterm", "exam_date": __import__("datetime").date.today().isoformat()},
+                                                     {"course": "Test Course 2", "exam_type": "final", "exam_date": __import__("datetime").date.today().isoformat()}],
+                                         "p_reason": "other", "p_body": "rls_test 27 excuse"})
+        ex = q("student_b", "threads?select=id&kind=eq.exam_excuse")
+        out.append(("an exam excuse in two courses makes two conversations", c == 200 and len(ex) == 2))
+        out.append(("the course coordinator sees only their course's excuse",
+                    len(q("advisor_a", f"threads?select=id&kind=eq.exam_excuse&student_id=eq.{sb}")) == 1))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
     return out
 
 
