@@ -45,7 +45,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     let q = supabase.from("threads").select("*, students!inner(name, group_code)")
       .order("updated_at", { ascending: false }).range(0, pages * PAGE);       // one extra row tells if there is more
     if (scope === "mine" || group) q = q.in("students.group_code", wanted);
-    if (filter === "overdue") q = q.eq("status", "open").lt("updated_at", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+    if (filter === "overdue") q = q.eq("status", "open").lt("waiting_since", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
     else if (filter !== "all") q = q.eq("status", filter);
     if (kind !== "all") q = q.eq("kind", kind);
     const { data, error } = await q;
@@ -58,7 +58,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
         let q2 = supabase.from("threads").select("*, students!inner(name, group_code), thread_staff!inner(staff_name)")
           .eq("thread_staff.staff_name", profile.staff_name)
           .order("updated_at", { ascending: false }).range(0, pages * PAGE);
-        if (filter === "overdue") q2 = q2.eq("status", "open").lt("updated_at", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+        if (filter === "overdue") q2 = q2.eq("status", "open").lt("waiting_since", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
         else if (filter !== "all") q2 = q2.eq("status", filter);
         if (kind !== "all") q2 = q2.eq("kind", kind);
         const r2 = await q2;
@@ -103,7 +103,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
   }
 
   // 0030: a request a coordinator leads is "for information" for the group advisor, until the student waits 48 h
-  const fyi = (x: Thread) => scope === "mine" && !!x.routed && !coord.has(x.id) && !isOverdue(x.status, x.updated_at);
+  const fyi = (x: Thread) => scope === "mine" && !!x.routed && !coord.has(x.id) && !isOverdue(x);
   const shown = threads && threads.filter((x) => (box === "fyi") === fyi(x));
   const nFyi = threads ? threads.filter(fyi).length : 0;
   const statuses: { k: typeof filter; label: Key }[] =

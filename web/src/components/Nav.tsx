@@ -36,7 +36,7 @@ export default function Nav() {
       // 0030: coordinator-led requests count for the advisor only after 48 h without a reply
       const late = new Date(Date.now() - OVERDUE_HOURS * 3600e3).toISOString();
       const { data } = await supabase.from("threads").select("id, students!inner(group_code)").eq("status", "open")
-        .in("students.group_code", codes).or(`routed.eq.false,updated_at.lt.${late}`).limit(500);
+        .in("students.group_code", codes).or(`routed.eq.false,waiting_since.lt.${late}`).limit(500);
       ((data as { id: number }[]) ?? []).forEach((r) => open.add(r.id));
     }
     if (profile.staff_name) {             // requests that reach me as attendance / course coordinator (0018)

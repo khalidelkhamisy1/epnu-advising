@@ -52,7 +52,7 @@ export default function RequestList({ threads, compact = false, empty, onDelete 
                     {staff && !plain && th.subject.includes(": ") && <bdi className="req-subject" dir="ltr">{th.subject.split(" / ")[1]?.split(": ")[1]}</bdi>}
                     {staff && <bdi className="num req-sid">{th.student_id}</bdi>}
                   </span>
-                  {staff && isOverdue(th.status, th.updated_at) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
+                  {staff && isOverdue(th) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
                 </div>
               </div>
             </Link>

@@ -129,6 +129,7 @@ def probes(url, key, acc):
     out += probes_step25(url, key, acc, t, q)
     out += probes_step26(url, key, acc, t, q)
     out += probes_step27(url, key, acc, t, q)
+    out += probes_step28(url, key, acc, t, q)
     return out
 
 
@@ -151,6 +152,33 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step28(url, key, acc, t, q):
+    """0035: the overdue clock (waiting_since) starts when the student starts waiting; a student follow-up does not
+    restart it, a staff reply clears it, deleting that reply brings the first waiting time back; nobody writes it."""
+    out = []
+    msg = lambda who, tid, b: call(url, key, "POST", "/rest/v1/messages?select=id", t[who], {"thread_id": tid, "body": b})  # noqa: E731
+    ws = lambda tid: (q("admin", f"threads?select=waiting_since&id=eq.{tid}") or [{}])[0].get("waiting_since", "missing")  # noqa: E731
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test 28", "p_body": "question"})
+    if c != 200:
+        return [("start a thread for step-28 probes", False)]
+    try:
+        first = ws(tid)
+        out.append(("a new request starts the waiting clock", bool(first) and first != "missing"))
+        msg("student_a", tid, "any news?")
+        out.append(("a student follow-up does not restart the clock", ws(tid) == first))
+        _, m = msg("advisor_a", tid, "reply")
+        out.append(("a staff reply clears the clock", ws(tid) is None))
+        if isinstance(m, list) and m:
+            call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{m[0]['id']}", t["advisor_a"])
+            out.append(("deleting the reply brings back the first waiting time", ws(tid) == first))
+        for who in ("student_a", "advisor_a"):
+            call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t[who], {"waiting_since": "2000-01-01T00:00:00Z"})
+        out.append(("nobody writes the clock directly", ws(tid) == first))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
     return out
 
 

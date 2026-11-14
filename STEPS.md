@@ -141,3 +141,11 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** applying 0020 to live; deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** DONE 2026-11-13. Verifier ACCEPT. 0020 on dev, then live (backfilled 4 live requests). request_log is never purged and holds no message text.
+
+- [ ] **17. Verifier follow-ups S1 + S2 from step 15** (owner, 2026-11-14)
+  - **Deliverable:** S1: the overdue clock is `threads.waiting_since` (0035), set when the student starts waiting, kept on student follow-ups, cleared on a staff reply or close, recomputed when a reply is deleted; inbox badge, overdue filter, nav count, admin stats and reminders use it. S2: the statistics range and the semester report use Cairo days (Cairo midnight edges, Cairo dates in the CSV)
+  - **Non-goals:** changing the 48 h / 72 h limits, the 30-day cleanup, unread marks or sort order (they keep `updated_at`)
+  - **Acceptance:** 0035 on dev first; `rls_test.py` passes with the step-28 probes (follow-up keeps the clock, reply clears it, deleted reply restores it, nobody writes it); build passes; gate 0; verifier ACCEPT
+  - **Needs approval:** applying 0035 to dev and live (live before the web push to `master`); push; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** 2026-11-14: code written, build PASS. Cloud session has no `private/`, so rls_test could not run here. Known edge: on the spring summer-time day (last Friday of April) Cairo has no 00:00, so that one day's start is off by one hour.

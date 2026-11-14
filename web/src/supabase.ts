@@ -28,6 +28,7 @@ export interface Thread {
   excuse_reason?: "medical" | "other" | null;   // exam excuse only (0023)
   created_at: string;
   updated_at: string;
+  waiting_since?: string | null;   // open since the student started waiting for a staff reply (0035)
   last_sender?: string | null;
   routed?: boolean;                 // also reached course / attendance coordinators (0030)
   closed_at?: string | null;
