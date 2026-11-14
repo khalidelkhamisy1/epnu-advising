@@ -15,3 +15,6 @@ kits/
 # python cache
 __pycache__/
 *.pyc
+
+# promo video work (large media)
+promo/
