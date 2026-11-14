@@ -127,6 +127,7 @@ def probes(url, key, acc):
     out += probes_step23(url, key, acc, t, q)
     out += probes_step24(url, key, acc, t, q)
     out += probes_step25(url, key, acc, t, q)
+    out += probes_step26(url, key, acc, t, q)
     return out
 
 
@@ -149,6 +150,29 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step26(url, key, acc, t, q):
+    """0032: staff delete their own message only; students delete nothing; the thread status follows."""
+    out = []
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test 26", "p_body": "question"})
+    if c != 200:
+        return [("step-26 setup: student_a opens a thread", False)]
+    try:
+        c, m = call(url, key, "POST", "/rest/v1/messages?select=id", t["advisor_a"], {"thread_id": tid, "body": "wrong reply"})
+        mid = m[0]["id"]
+        first = q("student_a", f"messages?select=id&thread_id=eq.{tid}&order=id")[0]["id"]
+        dele = lambda who, i: call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{i}&select=id", t.get(who))  # noqa: E731
+        dele("student_a", mid); dele("advisor_a2", mid)
+        out.append(("student and co-advisor cannot delete a staff message", len(q("student_a", f"messages?select=id&id=eq.{mid}")) == 1))
+        dele("student_a", first); dele("advisor_a", first)
+        out.append(("nobody but the admin deletes the student's message", len(q("student_a", f"messages?select=id&id=eq.{first}")) == 1))
+        code, gone = dele("advisor_a", mid)
+        out.append(("staff delete their own message", code == 200 and gone == [{"id": mid}] and q("student_a", f"messages?select=id&id=eq.{mid}") == []))
+        out.append(("the thread goes back to waiting", q("student_a", f"threads?select=status&id=eq.{tid}") == [{"status": "open"}]))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
     return out
 
 
@@ -597,7 +621,9 @@ def probes_step13(url, key, acc, t, q):
         call(url, key, "DELETE", f"/rest/v1/messages?thread_id=eq.{tid}", t[who])
         call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t[who])
     call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", None)
-    out.append(("only the admin can delete messages", len(q("admin", f"messages?select=id&thread_id=eq.{tid}")) == len(mids) == 2))
+    # 0032: advisor_a may delete its own reply; the student's message stays (only the admin deletes others')
+    out.append(("only the admin deletes others' messages", [m["id"] for m in q("admin", f"messages?select=id&thread_id=eq.{tid}")] == mids[:1]
+                and len(mids) == 2))
     out.append(("only the admin can delete a conversation", len(q("admin", f"threads?select=id&id=eq.{tid}")) == 1))
     call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{mids[-1]}", t["admin"])
     left = [m["id"] for m in q("admin", f"messages?select=id&thread_id=eq.{tid}")]

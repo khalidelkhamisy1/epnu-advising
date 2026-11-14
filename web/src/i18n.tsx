@@ -113,6 +113,7 @@ const T = {
   installBody: { ar: "افتحه من الشاشة الرئيسية زي أي تطبيق، وتوصلك إشعارات بصوت أول ما يجيلك رد.", en: "Open it from your home screen like any app, and get notifications with sound as soon as you get a reply." },
   installNow: { ar: "تثبيت", en: "Install" },
   notNow: { ar: "مش دلوقتي", en: "Not now" },
+  confirmDeleteOwn: { ar: "تمسح رسالتك دي؟ هتختفي من المحادثة عند الطالب. لو إشعارها وصله قبل كده، مش هيتمسح من موبايله.", en: "Delete your message? It disappears from the conversation for the student. A notification already delivered stays on their device." },
   confirmDeleteMessage: { ar: "تمسح الرسالة دي نهائيًا؟ مش هتقدر ترجعها.", en: "Delete this message permanently? This cannot be undone." },
   confirmDeleteThread: { ar: "تمسح المحادثة كلها برسايلها وتفاصيل الطلب نهائيًا؟ مش هتقدر ترجعها.", en: "Delete the whole conversation, its messages and request details permanently? This cannot be undone." },
   courseStaff: { ar: "منسقو موادك", en: "Your course staff" },

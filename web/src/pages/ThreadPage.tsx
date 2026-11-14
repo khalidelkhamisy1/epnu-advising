@@ -112,9 +112,9 @@ export default function ThreadPage() {
     await load();
   }
 
-  // admin only (0017); the server refuses everyone else
-  async function deleteMessage(mid: number) {
-    if (!window.confirm(t("confirmDeleteMessage"))) return;
+  // admin: any message (0017); staff: their own message only (0032); the server refuses everyone else
+  async function deleteMessage(mid: number, own = false) {
+    if (!window.confirm(t(own ? "confirmDeleteOwn" : "confirmDeleteMessage"))) return;
     const { data, error } = await supabase.from("messages").delete().eq("id", mid).select("id");
     if (error || !data?.length) setErr(t("error"));
     await load();
@@ -233,7 +233,7 @@ export default function ThreadPage() {
                 {!mine && <div className="bubble-who">{who(m)}</div>}
                 <div dir="auto">{m.body}</div>
                 <div className="bubble-meta">
-                  {isAdmin && <button type="button" className="bubble-del" onClick={() => deleteMessage(m.id)} aria-label={t("deleteMessage")}><Icon name="trash" size={16} /></button>}
+                  {(isAdmin || (mine && !isStudent)) && <button type="button" className="bubble-del" onClick={() => deleteMessage(m.id, mine)} aria-label={t("deleteMessage")}><Icon name="trash" size={16} /></button>}
                   <time>{fmtTime(m.created_at, lang)}</time>
                 </div>
               </div>
