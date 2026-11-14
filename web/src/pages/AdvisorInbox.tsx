@@ -3,7 +3,7 @@ import Icon from "../components/Icon";
 import RequestList from "../components/RequestList";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
-import { ESCALATE_HOURS, isCourseKind, Kind, NEW_KINDS } from "../kinds";
+import { ESCALATE_HOURS, isCourseKind, isOverdue, Kind, NEW_KINDS } from "../kinds";
 import { withUnread } from "../threads";
 import { EXPORT_LIMIT, exportRequests } from "../exportCsv";
 import { myGroupCodes, supabase, Thread } from "../supabase";
@@ -26,6 +26,8 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(false);
+  const [box, setBox] = useState<"tasks" | "fyi">("tasks");
+  const [coord, setCoord] = useState<Set<number>>(new Set());   // threads that reach me as coordinator
   const seq = useRef(0);                 // fast filter clicks: only the newest answer is shown
 
   async function load(quiet = false) {
@@ -50,6 +52,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     if (my !== seq.current) return;
     setErr(!!error);
     let list = (data as Thread[]) ?? [];
+    let mineAsCoord = new Set<number>();
     if (scope === "mine") {            // requests that reach me as attendance / course coordinator (0018)
       if (profile?.staff_name) {
         let q2 = supabase.from("threads").select("*, students!inner(name, group_code), thread_staff!inner(staff_name)")
@@ -62,6 +65,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
         if (my !== seq.current) return;
         if (r2.error) setErr(true);
         const extra = (r2.data as Thread[]) ?? [];
+        mineAsCoord = new Set(extra.map((x) => x.id));
         const seen = new Set(list.map((x) => x.id));
         list = [...list, ...extra.filter((x) => !seen.has(x.id))].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       }
@@ -69,6 +73,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     setMore(list.length > pages * PAGE);
     const page = await withUnread(list.slice(0, pages * PAGE), session?.user.id);
     if (my !== seq.current) return;
+    setCoord(mineAsCoord);
     setThreads(page);
     setLoading(false);
   }
@@ -97,6 +102,10 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     setNote(t("threadDeleted"));
   }
 
+  // 0030: a request a coordinator leads is "for information" for the group advisor, until the student waits 48 h
+  const fyi = (x: Thread) => scope === "mine" && !!x.routed && !coord.has(x.id) && !isOverdue(x.status, x.updated_at);
+  const shown = threads && threads.filter((x) => (box === "fyi") === fyi(x));
+  const nFyi = threads ? threads.filter(fyi).length : 0;
   const statuses: { k: typeof filter; label: Key }[] =
     [{ k: "open", label: "stOpenAdvisor" }, { k: "answered", label: "answered" }, { k: "closed", label: "closed" }, { k: "all", label: "all" }];
   if (scope === "all") statuses.splice(1, 0, { k: "overdue", label: "overdueFilter" });   // escalation view (0019)
@@ -108,6 +117,13 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
         <button className="icon-btn" onClick={() => load()} aria-label={t("refresh")} style={{ color: "var(--navy)" }}><Icon name="refresh" /></button>
       </div>
       {scope === "mine" && groups.length > 0 && <p className="hint">{t("group")}: {groups.join(" · ")}</p>}
+      {scope === "mine" && (
+        <div className="segmented box-tabs" role="group" aria-label={t("inbox")}>
+          <button aria-pressed={box === "tasks"} onClick={() => setBox("tasks")}>{t("tabTasks")}</button>
+          <button aria-pressed={box === "fyi"} onClick={() => setBox("fyi")}>{t("tabFyi")}{nFyi > 0 && <span className="box-n num">{nFyi}</span>}</button>
+        </div>
+      )}
+      {box === "fyi" && scope === "mine" && <p className="hint">{t("fyiHint")}</p>}
       <div className="segmented" role="group" aria-label={t("inbox")}>
         {statuses.map((s) => (
           <button key={s.k} aria-pressed={filter === s.k} onClick={() => { setFilter(s.k); setPages(1); }}>{t(s.label)}</button>
@@ -132,7 +148,8 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
       {note && <p className="notice">{note}</p>}
       {err && <div className="error" role="alert">{t("error")}</div>}
       <section className="card flush">
-        <RequestList threads={loading ? null : threads} onDelete={profile?.role === "admin" ? del : undefined} empty={
+        <RequestList threads={loading ? null : shown} onDelete={profile?.role === "admin" ? del : undefined} empty={
+          box === "fyi" ? <div className="empty"><b>{t("fyiEmpty")}</b></div> :
           <div className="empty"><span className="ico"><Icon name="check" size={26} /></span>
             <b>{t("inboxEmpty")}</b><span>{t("inboxEmptyHint")}</span></div>} />
       </section>

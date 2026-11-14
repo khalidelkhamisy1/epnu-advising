@@ -36,6 +36,7 @@ export default function ThreadPage() {
   const [err, setErr] = useState("");
   const [menu, setMenu] = useState(false);
   const [myGroups, setMyGroups] = useState<string[]>([]);
+  const [involved, setInvolved] = useState(false);   // I reached this request as its coordinator (0018)
   const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);               // poll and send can overlap: only the newest load writes
@@ -82,6 +83,12 @@ export default function ThreadPage() {
   useEffect(() => { setState("loading"); setMsgs([]); seenCount.current = -1; load(); }, [id]);
   usePoll(load);
   useEffect(() => { if (!isStudent) myGroupCodes(profile?.staff_name).then(setMyGroups); }, [profile?.staff_name, isStudent]);
+  useEffect(() => {          // own thread_staff rows only are readable (0018)
+    setInvolved(false);
+    if (isStudent || !profile?.staff_name) return;
+    supabase.from("thread_staff").select("via").eq("thread_id", Number(id)).eq("staff_name", profile.staff_name)
+      .then(({ data }) => setInvolved(!!data?.length));
+  }, [id, profile?.staff_name, isStudent]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
   useEffect(() => { if (toast) { const h = setTimeout(() => setToast(false), 4000); return () => clearTimeout(h); } }, [toast]);
 
@@ -99,7 +106,7 @@ export default function ThreadPage() {
 
   async function setStatus(status: Thread["status"]) {
     setMenu(false);
-    if (status === "closed" && !window.confirm(t("confirmClose"))) return;
+    if (status === "closed" && !window.confirm(t("confirmEnd"))) return;
     const { error } = await supabase.from("threads").update({ status }).eq("id", Number(id));
     if (error) setErr(t("error"));
     await load();
@@ -143,9 +150,14 @@ export default function ThreadPage() {
     return d === today ? t("today") : d === yest ? t("yesterday")
       : new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", timeZone: TZ });
   };
-  const who = () => (isStudent ? t("advisor") : t("student"));
-  // course staff reached through 0018 read and reply; closing stays with the advisor and the admin
+  // 0030: every staff message says who wrote it and in which role; student messages say "student" to staff
+  const ROLE: Record<string, Key> = { advisor: "roleAdvisor", coordinator: "roleCoordinator", attendance: "roleAttendance", admin: "roleAdmin" };
+  const who = (m: Message) => m.sender_role
+    ? <>{m.sender_name && <bdi dir="ltr">{m.sender_name}</bdi>}<span className="bubble-role">{t(ROLE[m.sender_role])}</span></>
+    : t("student");
+  // advisor / admin close and reopen; the involved coordinator may end it too (0030), not reopen
   const canManage = isAdmin || (!isStudent && myGroups.includes(thread.students?.group_code ?? ""));
+  const canEnd = !isStudent && thread.status !== "closed" && (canManage || involved);
   const title = isStudent ? subjectText(thread, lang) : (thread.students?.name ?? thread.student_id);
 
   return (
@@ -156,14 +168,12 @@ export default function ThreadPage() {
           <h2 dir="auto">{title}</h2>
           <div className="meta"><TypeTag kind={thread.kind} />{!isStudent && <span dir="auto">{thread.student_id}</span>}<StatusBadge status={thread.status} /></div>
         </div>
-        {canManage && (
+        {canManage && (thread.status === "closed" || isAdmin) && (
           <div className="menu-wrap">
             <button className="icon-btn" aria-label={t("options")} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="more" /></button>
             {menu && (
               <div className="menu" role="menu">
-                {thread.status !== "closed"
-                  ? <button role="menuitem" onClick={() => setStatus("closed")}><Icon name="lock" size={18} />{t("closeDone")}</button>
-                  : <button role="menuitem" onClick={() => setStatus("open")}><Icon name="clock" size={18} />{t("reopen")}</button>}
+                {thread.status === "closed" && <button role="menuitem" onClick={() => setStatus("open")}><Icon name="clock" size={18} />{t("reopen")}</button>}
                 {isAdmin && <button role="menuitem" className="danger" onClick={deleteThread}><Icon name="trash" size={18} />{t("deleteThread")}</button>}
               </div>
             )}
@@ -220,7 +230,7 @@ export default function ThreadPage() {
             <div key={m.id} style={{ display: "contents" }}>
               {newDay && <span className="day-sep">{dayLabel(m.created_at)}</span>}
               <div className={`bubble ${mine ? "mine" : "theirs"}`}>
-                {!mine && <div className="bubble-who">{who()}</div>}
+                {!mine && <div className="bubble-who">{who(m)}</div>}
                 <div dir="auto">{m.body}</div>
                 <div className="bubble-meta">
                   {isAdmin && <button type="button" className="bubble-del" onClick={() => deleteMessage(m.id)} aria-label={t("deleteMessage")}><Icon name="trash" size={16} /></button>}
@@ -234,7 +244,16 @@ export default function ThreadPage() {
       </div>
 
       {err && <div className="error" role="alert">{err}</div>}
-      {thread.status === "closed" ? <p className="closed-note notice">{isStudent ? t("closedByAdvisor") : t("closedNote")}</p> : (
+      {canEnd && (
+        <div className="end-bar">
+          <span className="hint">{t("endChatHint")}</span>
+          <button type="button" className="btn end-btn" onClick={() => setStatus("closed")}><Icon name="check" size={18} />{t("endChat")}</button>
+        </div>
+      )}
+      {thread.status === "closed" ? (
+        <p className="closed-note notice">{isStudent ? t("closedByAdvisor") : t("closedNote")}
+          {thread.closed_by && <> · {t("closedBy")}: <bdi dir="ltr">{thread.closed_by}</bdi></>}</p>
+      ) : (
         <form onSubmit={send} className="composer">
           {!isStudent && <SavedReplies draft={body} onPick={(x) => setBody((b) => (b.trim() ? `${b.trim()}
 ${x}` : x))} />}

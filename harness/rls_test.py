@@ -125,6 +125,7 @@ def probes(url, key, acc):
     out += probes_step21(url, key, acc, t, q)
     out += probes_step22(url, key, acc, t, q)
     out += probes_step23(url, key, acc, t, q)
+    out += probes_step24(url, key, acc, t, q)
     return out
 
 
@@ -147,6 +148,43 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step24(url, key, acc, t, q):
+    """0030: staff messages carry the writer's name and role; coordinator-led requests are flagged; the log keeps
+    every replier and who closed it."""
+    out = []
+    sb = acc["student_b"]["login"]
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body)  # noqa: E731
+    c1, qid = rpc("student_a", "start_thread", {"p_subject": "rls_test 24", "p_body": "x"})
+    cid = q("student_b", "courses?select=id&cohort=eq.Test&name=eq.Test%20Course")
+    if cid:
+        rpc("student_b", "set_my_courses", {"p_course_ids": [cid[0]["id"]]})
+    c2, tid = rpc("student_b", "start_absence", {"p_items": [{"course": "Test Course", "type": "lecture", "week": 4}], "p_body": "rls_test 24"})
+    if not (c1 == c2 == 200):
+        return [("step-24 setup: two requests", False)]
+    try:
+        call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": qid, "body": "advisor reply"})
+        call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": tid, "body": "coordinator reply"})
+        out.append(("student sees the advisor's name and role", q("student_a", f"messages?select=sender_name,sender_role&thread_id=eq.{qid}&order=id")
+                    == [{"sender_name": None, "sender_role": None}, {"sender_name": "Test Advisor A", "sender_role": "advisor"}]))
+        out.append(("student sees the attendance coordinator's role", q("student_b", f"messages?select=sender_role&thread_id=eq.{tid}&sender_role=not.is.null")
+                    == [{"sender_role": "attendance"}]))
+        out.append(("a request to a coordinator is flagged routed", q("student_b", f"threads?select=routed&id=eq.{tid}") == [{"routed": True}]
+                    and q("student_a", f"threads?select=routed&id=eq.{qid}") == [{"routed": False}]))
+        out.append(("a student cannot fake the sender name", call(url, key, "POST", "/rest/v1/messages", t["student_a"],
+                    {"thread_id": qid, "body": "x", "sender_name": "Test Advisor A", "sender_role": "advisor"})[0] >= 400))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{qid}", t["advisor_a"], {"routed": True, "closed_by": "x"})
+        out.append(("routed / closed_by cannot be written", q("student_a", f"threads?select=routed,closed_by&id=eq.{qid}") == [{"routed": False, "closed_by": None}]))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{qid}", t["advisor_a"], {"status": "closed"})
+        out.append(("the log keeps repliers and who closed it", q("admin", f"request_log?select=repliers,closed_by&thread_id=eq.{qid}")
+                    == [{"repliers": ["Test Advisor A"], "closed_by": "Test Advisor A"}]))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{qid}", t["advisor_a"], {"status": "open"})
+        out.append(("advisor reopens; closed_at clears", q("student_a", f"threads?select=status,closed_at&id=eq.{qid}") == [{"status": "open", "closed_at": None}]))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{qid}", t["admin"])
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
     return out
 
 
@@ -498,11 +536,14 @@ def probes_step14(url, key, acc, t, q):
         out.append(("they read that student's row only by involvement", [r["id"] for r in q("advisor_a", f"students?select=id&id=eq.{sb}")] == [sb]))
         out.append(("involved staff can reply", call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": tid, "body": "noted"})[0] in (200, 201)))
         out.append(("involved staff mark it read", rpc("advisor_a", "mark_thread_read", {"p_thread_id": tid})[0] in (200, 204)))
-        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "closed"})
-        out.append(("involved staff cannot close it", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] != "closed"))
         before = q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"]
         call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "open"})
-        out.append(("involved staff cannot reopen / change status", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] == before))
+        out.append(("involved staff cannot change status except closing", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] == before))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "closed"})
+        out.append(("involved staff close it (0030)", q("student_b", f"threads?select=status,closed_by&id=eq.{tid}")
+                    == [{"status": "closed", "closed_by": "Test Advisor A"}]))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"status": "open"})
+        out.append(("involved staff cannot reopen", q("student_b", f"threads?select=status&id=eq.{tid}")[0]["status"] == "closed"))
         out.append(("course coordinator reads the regrade rows", len(q("advisor_a", f"regrade_items?select=id&thread_id=eq.{rid}")) == 1))
         joined = {r["id"] for r in q("advisor_a", "threads?select=id,thread_staff!inner(staff_name)&thread_staff.staff_name=eq.Test%20Advisor%20A")}
         out.append(("inbox join lists exactly the routed threads", {tid, rid} <= joined and qid not in joined))

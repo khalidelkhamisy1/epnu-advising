@@ -418,6 +418,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .send-btn:disabled { opacity: .5; }
 [dir="rtl"] .send-btn svg { transform: scaleX(-1); }
 .closed-note { text-align: center; padding: var(--s3); }
+/* 0030: who wrote it, end-conversation bar, tasks / for-information switch */
+.bubble-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.bubble-role { font-weight: 600; color: var(--muted); }
+.end-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); flex-wrap: wrap;
+  padding: var(--s2) var(--s3); border: 1px solid var(--ok-line); border-radius: var(--r-md); background: var(--ok-tint); }
+.end-bar .hint { margin: 0; flex: 1 1 14rem; }
+.end-btn { color: var(--ok); border-color: var(--ok-line); background: var(--surface); font-weight: 700; }
+.box-tabs .box-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--seg-bg); color: var(--navy);
+  font-size: var(--fs-xs); display: inline-grid; place-items: center; }
+.box-tabs button[aria-pressed="true"] .box-n { background: var(--blue-fill); color: #fff; }
 /* saved replies (0019): a sheet above the composer */
 .tpl-btn { flex: none; color: var(--navy); }
 .tpl-sheet {

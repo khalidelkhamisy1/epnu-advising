@@ -29,6 +29,9 @@ export interface Thread {
   created_at: string;
   updated_at: string;
   last_sender?: string | null;
+  routed?: boolean;                 // also reached course / attendance coordinators (0030)
+  closed_at?: string | null;
+  closed_by?: string | null;
   students?: { name: string | null; group_code?: string } | null;
   unread?: boolean;
 }
@@ -36,6 +39,8 @@ export interface Message {
   id: number;
   thread_id: number;
   sender: string;
+  sender_name?: string | null;      // staff writer and role, set by the server (0030)
+  sender_role?: "advisor" | "coordinator" | "attendance" | "admin" | null;
   body: string;
   created_at: string;
 }

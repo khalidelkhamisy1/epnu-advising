@@ -20,6 +20,7 @@ interface Stats {
 interface LogRow {
   thread_id: number; student_id: string; group_code: string | null; kind: string; courses: string[];
   created_at: string; first_reply_at: string | null; first_reply_by: string | null; closed_at: string | null;
+  repliers?: string[]; closed_by?: string | null;   // 0030
 }
 
 /** Start of the current semester: September (fall) or February (spring). */
@@ -104,12 +105,12 @@ export default function AdminStats() {
         for (const a of st.by_advisor) lines.push([`Advisor: ${a.staff}`, a.n, `avg h ${a.avg_reply_hours ?? ""}`].map(cell).join(","));
       }
       lines.push("");
-      lines.push(["Request", "Date", "Student ID", "Name", "Group", "Type", "Courses", "First reply", "Hours to first reply", "Replied by", "Closed"].join(","));
+      lines.push(["Request", "Date", "Student ID", "Name", "Group", "Type", "Courses", "First reply", "Hours to first reply", "Replied by", "All who replied", "Closed", "Closed by"].join(","));
       for (const r of rows) {
         const h = r.first_reply_at ? ((new Date(r.first_reply_at).getTime() - new Date(r.created_at).getTime()) / 3600e3).toFixed(1) : "";
         lines.push([r.thread_id, r.created_at.slice(0, 10), r.student_id, names.get(r.student_id) ?? "", r.group_code ?? "",
           kindName(r.kind), r.courses.join(" | "), r.first_reply_at?.slice(0, 10) ?? "", h, r.first_reply_by ?? "",
-          r.closed_at?.slice(0, 10) ?? ""].map(cell).join(","));
+          (r.repliers ?? []).join(" | "), r.closed_at?.slice(0, 10) ?? "", r.closed_by ?? ""].map(cell).join(","));
       }
       if (!rows.length) setNote(t("statsEmpty"));
       const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
