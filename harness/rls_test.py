@@ -170,8 +170,12 @@ def probes_step23(url, key, acc, t, q):
     out.append(("anon cannot send a course problem", ci("explanation", "lecture", 1, who=None)[0] >= 400))
     c1, t1 = ci("missing_content", "section", 4)
     c2, t2 = ci("exam", "lecture", 2, "final")          # lecture details are dropped for an exam problem
+    c3, t3 = ci("activity", "lecture", 2, "final")      # an activity question keeps only the course and the message
     try:
         out.append(("students send a course problem", c1 == 200 and c2 == 200))
+        out.append(("an activity question keeps no lecture or exam details", c3 == 200 and
+                    q("student_b", f"regrade_items?select=issue,session_type,session_no,exam_type&thread_id=eq.{t3}")
+                    == [{"issue": "activity", "session_type": None, "session_no": None, "exam_type": None}]))
         if c1 == 200 and c2 == 200:
             out.append(("rows keep the problem details",
                         q("student_b", f"regrade_items?select=issue,session_type,session_no,exam_type&thread_id=eq.{t1}")
@@ -184,7 +188,7 @@ def probes_step23(url, key, acc, t, q):
             out.append(("details cannot be changed afterwards",
                         q("student_b", f"regrade_items?select=session_no&thread_id=eq.{t1}") == [{"session_no": 4}]))
     finally:
-        for th in (t1, t2):
+        for th in (t1, t2, t3):
             if isinstance(th, int):
                 call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{th}", t["admin"])
     return out

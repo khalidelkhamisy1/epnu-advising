@@ -7,11 +7,13 @@ import Icon, { IconName } from "./Icon";
 
 // Course problem (0028, owner 2026-11-14): one registered course, one problem. Reaches the group's advisors and the
 // course coordinator. Missing content / explanation: lecture or section and its number. Exam: the exam type.
-export type Issue = "missing_content" | "exam" | "explanation";
+// Activity: a question about the course activity (coursework), the message only.
+export type Issue = "missing_content" | "exam" | "explanation" | "activity";
 export const ISSUES: { k: Issue; icon: IconName; label: Key; desc: Key; body: Key; ph: Key }[] = [
   { k: "missing_content", icon: "book", label: "issueMissing", desc: "issueMissingDesc", body: "issueMissingBody", ph: "issueMissingPh" },
   { k: "explanation", icon: "question", label: "issueExplain", desc: "issueExplainDesc", body: "issueExplainBody", ph: "issueExplainPh" },
   { k: "exam", icon: "examExcuse", label: "issueExam", desc: "issueExamDesc", body: "issueExamBody", ph: "issueExamPh" },
+  { k: "activity", icon: "note", label: "issueActivity", desc: "issueActivityDesc", body: "issueActivityBody", ph: "issueActivityPh" },
 ];
 type Session = "lecture" | "section";
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
@@ -27,6 +29,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const needsSession = issue === "missing_content" || issue === "explanation";
 
   useEffect(() => {
     supabase.from("student_courses").select("courses(name)").then(({ data, error }) => {
@@ -40,13 +43,13 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!issue) return setErr(t("issuePick"));
-    if (issue !== "exam" && !no) return setErr(t("issueNumberPick"));
+    if (needsSession && !no) return setErr(t("issueNumberPick"));
     if (!body.trim()) return setErr(t("issueBodyNeeded"));
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_course_issue", {
       p_course: course, p_issue: issue,
-      p_session_type: issue === "exam" ? null : session, p_session_no: issue === "exam" ? null : no,
+      p_session_type: needsSession ? session : null, p_session_no: needsSession ? no : null,
       p_exam_type: issue === "exam" ? exam : null, p_body: body.trim(),
     });
     setBusy(false);
@@ -78,7 +81,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
         </div>
       </div>
 
-      {issue && issue !== "exam" && (
+      {needsSession && (
         <div className="issue-where">
           <div className="stack" style={{ gap: 6 }}>
             <span className="field-label" id="sess">{t("issueIn")}</span>

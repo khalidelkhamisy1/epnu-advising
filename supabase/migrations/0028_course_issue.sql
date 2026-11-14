@@ -3,6 +3,7 @@
 --   missing_content  missing material: lecture or section, and its number
 --   exam             a problem in an exam: the exam type; the reason goes in the message
 --   explanation      a part not understood: lecture or section, and its number
+--   activity         a question about the course activity (coursework); the question goes in the message
 -- It reaches the group's advisors and the course coordinator(s), like an exam excuse. The row lives in regrade_items
 -- (as every course kind), so reading rules, the request log and the CSV export already cover it.
 -- Students write it only through start_course_issue. Safe to run twice.
@@ -16,7 +17,7 @@ alter table public.regrade_items add column if not exists session_type text;
 alter table public.regrade_items add column if not exists session_no smallint;
 alter table public.regrade_items drop constraint if exists regrade_items_issue_check;
 alter table public.regrade_items add constraint regrade_items_issue_check
-  check (issue is null or issue in ('missing_content', 'exam', 'explanation'));
+  check (issue is null or issue in ('missing_content', 'exam', 'explanation', 'activity'));
 alter table public.regrade_items drop constraint if exists regrade_items_session_check;
 alter table public.regrade_items add constraint regrade_items_session_check
   check ((session_type is null and session_no is null)
@@ -37,7 +38,7 @@ begin
   if p_course is null or p_course not in (select app_private.my_course_names()) then
     raise exception 'course not registered' using errcode = '22023';
   end if;
-  if p_issue is null or p_issue not in ('missing_content', 'exam', 'explanation') then
+  if p_issue is null or p_issue not in ('missing_content', 'exam', 'explanation', 'activity') then
     raise exception 'pick a problem' using errcode = '22023';
   end if;
   if p_issue = 'exam' then
@@ -45,6 +46,8 @@ begin
       raise exception 'pick the exam type' using errcode = '22023';
     end if;
     p_session_type := null; p_session_no := null;
+  elsif p_issue = 'activity' then
+    p_session_type := null; p_session_no := null; p_exam_type := null;
   else
     if p_session_type is null or p_session_type not in ('lecture', 'section') or p_session_no is null
        or p_session_no not between 1 and 30 then
