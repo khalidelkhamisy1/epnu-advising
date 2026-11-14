@@ -123,6 +123,7 @@ def probes(url, key, acc):
     out += probes_step19(url, key, acc, t, q)
     out += probes_step20(url, key, acc, t, q)
     out += probes_step21(url, key, acc, t, q)
+    out += probes_step22(url, key, acc, t, q)
     return out
 
 
@@ -145,6 +146,31 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step22(url, key, acc, t, q):
+    """0027 staff reminders: prefs are own-row and staff-only; the outbox and the tick are closed to every client."""
+    out = []
+    pref = lambda who, kind, on: call(url, key, "POST", "/rest/v1/rpc/set_nudge_pref", t.get(who), {"p_kind": kind, "p_on": on})  # noqa: E731
+    try:
+        out.append(("staff switch a reminder off", pref("advisor_a", "weekly", False)[0] in (200, 204)))
+        out.append(("staff read their own reminder settings", q("advisor_a", "staff_nudge_prefs?select=off") == [{"off": ["weekly"]}]))
+        out.append(("staff cannot read others' reminder settings", q("admin", "staff_nudge_prefs?select=off&off=cs.{weekly}") == []))
+        out.append(("unknown reminder kind refused", pref("advisor_a", "spam", False)[0] >= 400))
+        out.append(("students cannot set reminders", pref("student_a", "morning", False)[0] >= 400))
+        out.append(("anon cannot set reminders", pref(None, "morning", False)[0] >= 400))
+        out.append(("settings cannot be written directly", call(url, key, "POST", "/rest/v1/staff_nudge_prefs", t["advisor_a"],
+                    {"user_id": None, "off": []})[0] >= 400))
+        out.append(("nobody reads the reminder outbox", all(call(url, key, "GET", "/rest/v1/nudge_log?select=id", t.get(w))[0] >= 400
+                    for w in ("student_a", "advisor_a", "admin", None))))
+        out.append(("clients cannot run the reminder job", all(
+                    call(url, key, "POST", "/rest/v1/rpc/nudge_tick", t.get(w), {})[0] >= 400 and
+                    call(url, key, "POST", "/rest/v1/rpc/push_nudge_targets", t.get(w), {"p_ids": [1]})[0] >= 400
+                    for w in ("student_a", "advisor_a", "admin", None))))
+    finally:
+        pref("advisor_a", "weekly", True)
+    out.append(("switching back on clears it", q("advisor_a", "staff_nudge_prefs?select=off") == [{"off": []}]))
     return out
 
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppActions from "../components/AppActions";
 import { NotifyTipRow } from "../components/NotifyTips";
+import NudgePrefs from "../components/NudgePrefs";
 import Icon from "../components/Icon";
 import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
@@ -67,6 +68,8 @@ export default function More() {
           <li><button onClick={switchLang}><Icon name="globe" className="ico" />{t("language")}<span className="val">{lang === "ar" ? "English" : "العربية"}</span></button></li>
         </ul>
       </section>
+
+      {!student && profile?.staff_name && <NudgePrefs />}
 
       <h2 className="group-title">{t("account")}</h2>
       <section className="card flush">

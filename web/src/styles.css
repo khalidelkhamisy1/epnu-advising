@@ -471,6 +471,17 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 [dir="ltr"] .chev.open { transform: rotate(90deg); }
 .menu-list .val { margin-inline-start: auto; color: var(--muted); font-size: var(--fs-sm); }
 .menu-list .danger { color: var(--danger); }
+.menu-list .switch-row { min-height: 64px; padding-block: var(--s2); }
+.switch-row .grow { display: grid; gap: 2px; }
+.switch-label { font-weight: 700; }
+.switch { flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: inset-inline-start .2s; }
+[aria-checked="true"] > .switch { background: var(--blue-fill); }
+[aria-checked="true"] > .switch::after { inset-inline-start: 21px; }
+.menu-list button[disabled] { cursor: default; opacity: .6; }
+.menu-foot { padding: var(--s3) var(--s4); margin: 0; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 .menu-list .danger .ico { color: var(--danger); }
 .group-title { font-size: var(--fs-sm); font-weight: 800; color: var(--muted); margin: var(--s2) var(--s1); }
 
