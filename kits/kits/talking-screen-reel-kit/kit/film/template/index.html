@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>film</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<script type="importmap">
+{"imports": {
+  "three": "/libs/node_modules/three/build/three.module.js",
+  "three/": "/libs/node_modules/three/",
+  "postprocessing": "/libs/node_modules/postprocessing/build/index.js",
+  "gsap": "/libs/node_modules/gsap/index.js",
+  "roughjs": "/libs/node_modules/roughjs/bundled/rough.esm.js"
+}}
+</script>
+<script src="/libs/node_modules/flubber/build/flubber.min.js"></script>
+<script type="module">
+const film = await (await fetch("film.json")).json();
+const { setup, draw } = await import("./src/scene.js");
+await setup(film);
+window.renderAt = draw;
+await document.fonts.ready;
+const q = new URLSearchParams(location.search);
+if (q.has("t")) await draw(Number(q.get("t")));  // ?t= freezes one frame
+else if (!q.has("capture")) {  // live preview: a player and nothing more, capture never starts it
+  const t0 = performance.now(), play = () => { draw(((performance.now() - t0) / 1000) % film.dur); requestAnimationFrame(play); }; play();  // preview-only
+}
+window.__ready = true;
+</script>

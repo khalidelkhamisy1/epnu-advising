@@ -1,0 +1,33 @@
+{
+  "task": "one line, in the requester's words",
+  "scope": "full",
+  "dimensions": [
+    {
+      "id": "d1",
+      "name": "widget pricing",
+      "terms": [
+        "pricing",
+        "competitor",
+        "margin"
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "management report",
+      "terms": [
+        "executive summary",
+        "report",
+        "decision"
+      ]
+    }
+  ],
+  "risks": [
+    "financial"
+  ],
+  "constraints": [
+    "prices from the price list only"
+  ],
+  "owner_guess": "the requester's one-line guess before work, in their words, or 'none: owner skipped'",
+  "max_turns": 60,
+  "leaves_owner": false
+}

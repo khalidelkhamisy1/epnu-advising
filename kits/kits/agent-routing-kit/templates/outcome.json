@@ -1,0 +1,35 @@
+[
+  {
+    "agent": "Widget Pricer",
+    "quote": "its returned words, copied",
+    "taken": "the exact change made",
+    "rejected": "what was left out",
+    "why_rejected": "why"
+  },
+  {
+    "agent": "Other Agent",
+    "skipped": "why it did not run"
+  },
+  {
+    "agent": "receipt",
+    "ran": [
+      {
+        "cmd": "the exact check command, as run",
+        "exit": 0
+      }
+    ],
+    "not_checked": "what no check touched",
+    "decisions": [
+      "defaults, cuts and readings chosen alone, or 'none'"
+    ],
+    "guess_vs_result": "owner_guess next to what happened",
+    "quiz": {
+      "questions": [
+        "q1",
+        "q2",
+        "a number traced to its source"
+      ],
+      "passed": true
+    }
+  }
+]

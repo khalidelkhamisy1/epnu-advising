@@ -11,7 +11,6 @@ web/dist/
 .env
 .env.*
 !.env.example
-kits/
 # python cache
 __pycache__/
 *.pyc

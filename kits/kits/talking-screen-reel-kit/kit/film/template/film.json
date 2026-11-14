@@ -1,0 +1,11 @@
+{
+  "w": 1080,
+  "h": 1920,
+  "fps": 30,
+  "dur": 5,
+  "seed": 1,
+  "loudness": -14,
+  "events": [
+    {"t": 1.0, "name": "landing", "sound": true, "kind": "thud"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "TEMPLATE: filled in Phase 3. title lines are split by |. Sizes come from the reference audit.",
+  "slug": "{{SLUG}}",
+  "title": "{{TITLE_LINES}}",
+  "font": "{{TITLE_FONT}}",
+  "accent": "{{ACCENT_COLOR}}",
+  "base": "{{BASE_COLOR}}",
+  "logo_file": "{{BRAND_LOGO_FILE}}",
+  "frame_angle": 45,
+  "cover_size": [1920, 1080],
+  "small_size": [640, 360],
+  "text_safe_right": 0.52,
+  "focus": 0.6
+}

@@ -1,0 +1,8 @@
+{
+  "_": "Regex over 'tool_name:action' (action = the tool's own action field, empty if none). Filled from the tool register.",
+  "approval": [
+    "^mcp__.*__(send|reply|forward|share|publish)",
+    "^mcp__.*__(delete|trash)"
+  ],
+  "closed": []
+}

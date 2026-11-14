@@ -1,0 +1,21 @@
+{
+  "agents_dir": "{{AGENTS_DIR}}",
+  "routing_dir": "{{ROUTING_DIR}}",
+  "seats": ["{{SEATS}}"],
+  "free_seats": ["{{FREE_SEATS}}"],
+  "exempt_paths": ["{{EXEMPT_PATHS}}"],
+  "trivial_cap": "{{TRIVIAL_CAP}}",
+  "specialist_model": "{{SPECIALIST_MODEL}}",
+  "specialist_tools": "{{SPECIALIST_TOOLS}}",
+  "risks": {"{{RISKS}}": "word|word"},
+  "other_market_words": "{{OTHER_MARKET_WORDS}}",
+  "transcripts_dir": "{{TRANSCRIPTS_DIR}}",
+  "enforcement_tier": "{{ENFORCEMENT_TIER}}",
+  "english_terms": true,
+  "top": 8,
+  "broad": 3,
+  "wild": 2,
+  "small_roster": 20,
+  "min_description": 40,
+  "limits": {"trivial_share": 0.5, "skip_share": 0.3, "main_share": 0.7}
+}

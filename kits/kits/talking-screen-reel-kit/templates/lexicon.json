@@ -1,0 +1,18 @@
+{
+ "_TEMPLATE": "Copy to <job>/reel/refs/lexicon.json and rewrite in {{SPEECH_LANG}}: stop words, spoken->on-screen terms ({{PRODUCT_TERMS}}), verb roots per motion ({{TRIGGER_WORDS}}). Roots of 3+ letters match inside words. 'article' = a prefix article to strip (empty for English).",
+ "article": "",
+ "stop": "the a an to of and or in on is it this that you we for with just so then now",
+ "terms": {"dashboard": "dashboard", "settings": "settings", "login": "login", "signin": "sign", "excel": "excel", "pdf": "pdf"},
+ "actions": [
+  ["type", "type write enter fill"],
+  ["upload", "upload attach"],
+  ["export", "export download print pdf excel"],
+  ["delete", "delete remove trash"],
+  ["click", "click press select open choose tap"],
+  ["compare", "compare versus instead difference"],
+  ["steps", "step first second third next"],
+  ["scroll", "scroll"],
+  ["number", "number total percent %"],
+  ["highlight", "here notice look see find this part"]
+ ]
+}
