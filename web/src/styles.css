@@ -30,6 +30,7 @@
   --t-exam_clash: #a1620a;
   --t-withdraw: #4a5568;
   --t-support: #0f766e;
+  --t-course_issue: #a3326b;
 
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
@@ -278,6 +279,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .type-tag.exam_clash::before { background: var(--t-exam_clash); }
 .type-tag.withdraw::before { background: var(--t-withdraw); }
 .type-tag.support::before { background: var(--t-support); }
+.type-tag.course_issue::before { background: var(--t-course_issue); }
 
 /* ---------------------------------------------------------------- lists */
 .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }
@@ -348,6 +350,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .type-card.exam_clash .ico { background: var(--t-exam_clash); }
 .type-card.withdraw .ico { background: var(--t-withdraw); }
 .type-card.support .ico { background: var(--t-support); color: var(--on-type); }
+.type-card.course_issue .ico { background: var(--t-course_issue); }
+.issue-pick .reason-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.issue-where { display: grid; gap: var(--s3); grid-template-columns: 1fr 1fr; align-items: end; }
+@media (max-width: 380px) { .issue-where { grid-template-columns: 1fr; } }
 .type-card b { display: block; font-size: var(--fs-lg); }
 .type-card span { color: var(--muted); font-size: var(--fs-sm); }
 
@@ -706,7 +712,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
   --ink: #e8edf5; --ink-2: #c3ccda; --muted: #95a1b4;
   --bg: #0d1219; --surface: #161d28; --surface-2: #1c2532; --line: #263142; --line-strong: #364357;
   --ok: #5cc98d; --ok-bg: #12301f; --warn: #f0b356; --warn-bg: #33260e; --danger: #f2877b; --danger-bg: #3a1815;
-  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1;
+  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1; --t-course_issue: #e67aa9;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4); --shadow-2: 0 6px 18px rgba(0, 0, 0, .5); --shadow-pop: 0 8px 28px rgba(0, 0, 0, .55);
   --brand: #0b1f3d; --seg-bg: #0f151e; --badge-closed-bg: #253041; --skel-a: #1a222e; --skel-b: #222c3a;
   --placeholder: #6f7b8f; --toast-bg: #2a3446; --backdrop: rgb(0 0 0 / .6); --danger-line: #5c2a24;
@@ -721,7 +727,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
   --ink: #e8edf5; --ink-2: #c3ccda; --muted: #95a1b4;
   --bg: #0d1219; --surface: #161d28; --surface-2: #1c2532; --line: #263142; --line-strong: #364357;
   --ok: #5cc98d; --ok-bg: #12301f; --warn: #f0b356; --warn-bg: #33260e; --danger: #f2877b; --danger-bg: #3a1815;
-  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1;
+  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1; --t-course_issue: #e67aa9;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4); --shadow-2: 0 6px 18px rgba(0, 0, 0, .5); --shadow-pop: 0 8px 28px rgba(0, 0, 0, .55);
   --brand: #0b1f3d; --seg-bg: #0f151e; --badge-closed-bg: #253041; --skel-a: #1a222e; --skel-b: #222c3a;
   --placeholder: #6f7b8f; --toast-bg: #2a3446; --backdrop: rgb(0 0 0 / .6); --danger-line: #5c2a24;

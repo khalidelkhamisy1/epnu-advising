@@ -2,13 +2,14 @@ import type { IconName } from "./components/Icon";
 import type { Key } from "./i18n";
 
 // Every request type in one place (0012, 0013, 0019). Course kinds keep their course rows in regrade_items.
-export type Kind = "question" | "absence" | "regrade" | "exam_excuse" | "exam_clash" | "withdraw" | "support";
-export type CourseKind = "regrade" | "exam_excuse" | "exam_clash" | "withdraw";
+export type Kind = "question" | "absence" | "regrade" | "exam_excuse" | "exam_clash" | "withdraw" | "support" | "course_issue";
+export type CourseKind = "regrade" | "exam_excuse" | "exam_clash" | "withdraw" | "course_issue";
 
 export const KINDS: { k: Kind; icon: IconName; label: Key; desc: Key }[] = [
   { k: "absence", icon: "absence", label: "kindAbsence", desc: "typeAbsenceDesc" },
   { k: "exam_excuse", icon: "examExcuse", label: "kindExamExcuse", desc: "typeExamExcuseDesc" },
   { k: "exam_clash", icon: "clash", label: "kindExamClash", desc: "typeExamClashDesc" },
+  { k: "course_issue", icon: "book", label: "kindCourseIssue", desc: "typeCourseIssueDesc" },   // 0028
   { k: "regrade", icon: "regrade", label: "kindRegrade", desc: "typeRegradeDesc" },
   { k: "withdraw", icon: "withdraw", label: "kindWithdraw", desc: "typeWithdrawDesc" },
   { k: "support", icon: "heart", label: "kindSupport", desc: "typeSupportDesc" },   // 0025
@@ -20,10 +21,11 @@ export const NEW_KINDS = KINDS.filter((x) => x.k !== "regrade");
 
 export const COMMENT_LABEL: Record<CourseKind, Key> = {
   regrade: "regradeComment", exam_excuse: "examExcuseComment", exam_clash: "examClashComment", withdraw: "withdrawComment",
+  course_issue: "issueDetails",
 };
 
 export const isCourseKind = (k?: string | null): k is CourseKind =>
-  k === "regrade" || k === "exam_excuse" || k === "exam_clash" || k === "withdraw";
+  k === "regrade" || k === "exam_excuse" || k === "exam_clash" || k === "withdraw" || k === "course_issue";
 
 export const kindOf = (k?: string | null) => KINDS.find((x) => x.k === k) ?? KINDS[KINDS.length - 1];
 

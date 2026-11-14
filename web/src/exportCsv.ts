@@ -16,7 +16,8 @@ export const EXPORT_LIMIT = 5000;
 export async function exportRequests(kind: Kind, groups: string[] | null): Promise<number> {
   const table = kind === "absence" ? "absence_items" : "regrade_items";
   const cols = kind === "absence" ? "course, session_type, week" : kind === "exam_excuse" ? "course, exam_type, exam_date"
-    : kind === "exam_clash" ? "course, clash_group, exam_type, exam_date" : "course";
+    : kind === "exam_clash" ? "course, clash_group, exam_type, exam_date"
+    : kind === "course_issue" ? "course, issue, session_type, session_no, exam_type" : "course";
   let q = supabase.from(table)
     .select(`${cols}, threads!inner(id, created_at, status, student_id, excuse_reason, students!inner(name, group_code))`)
     .order("thread_id", { ascending: false }).limit(EXPORT_LIMIT);
@@ -42,13 +43,16 @@ export async function exportRequests(kind: Kind, groups: string[] | null): Promi
       ? ["Student ID", "Name", "Group", "Course", "Exam type", "Exam date", "Reason", "Date", "Status", "Comment"]
       : kind === "exam_clash"
         ? ["Student ID", "Name", "Group", "Course", "Clash #", "Exam type", "Exam date", "Date", "Status", "Comment"]
-        : ["Student ID", "Name", "Group", "Course", "Date", "Status", "Comment"];
+        : kind === "course_issue"
+          ? ["Student ID", "Name", "Group", "Course", "Problem", "Lecture / section", "Number", "Exam type", "Date", "Status", "Comment"]
+          : ["Student ID", "Name", "Group", "Course", "Date", "Status", "Comment"];
   const lines = rows.map((r) => {
     const th = r.threads;
     const base = [th.student_id, th.students?.name, th.students?.group_code, r.course];
     const tail = [th.created_at.slice(0, 10), th.status, first.get(th.id) ?? ""];
     const mid = kind === "absence" ? [r.session_type, r.week] : kind === "exam_excuse" ? [r.exam_type, r.exam_date, th.excuse_reason]
-      : kind === "exam_clash" ? [r.clash_group, r.exam_type, r.exam_date] : [];
+      : kind === "exam_clash" ? [r.clash_group, r.exam_type, r.exam_date]
+      : kind === "course_issue" ? [r.issue, r.session_type, r.session_no, r.exam_type] : [];
     return [...base, ...mid, ...tail].map(cell).join(",");
   });
   const blob = new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });

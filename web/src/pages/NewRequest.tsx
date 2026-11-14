@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import ExamClashForm from "../components/ExamClashForm";
+import CourseIssueForm from "../components/CourseIssueForm";
 import ExamExcuseForm from "../components/ExamExcuseForm";
 import RequestForm from "../components/RequestForm";
 import SupportForm from "../components/SupportForm";
@@ -58,7 +59,8 @@ export default function NewRequest() {
             <MyCourses embedded onSaved={() => setHasCourses(true)} />
           </>
         ) : k === "exam_excuse" ? <ExamExcuseForm onSent={sent} />
-        : k === "exam_clash" ? <ExamClashForm onSent={sent} /> : <RequestForm kind={k} onSent={sent} />}
+        : k === "exam_clash" ? <ExamClashForm onSent={sent} />
+        : k === "course_issue" ? <CourseIssueForm onSent={sent} /> : <RequestForm kind={k} onSent={sent} />}
     </div>
   );
 }

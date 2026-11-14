@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import { StatusBadge, TypeTag } from "../components/Layout";
+import { ISSUES, Issue } from "../components/CourseIssueForm";
 import { EXAM_TYPES, ExamType } from "../components/ExamExcuseForm";
 import SavedReplies from "../components/SavedReplies";
 import { kindOf } from "../kinds";
@@ -12,7 +13,8 @@ import { markRead, subjectText } from "../threads";
 import { usePoll } from "../usePoll";
 
 interface AbsenceItem { course: string; session_type: "lecture" | "section" | "lab"; week: number }
-interface CourseItem { course: string; exam_type: ExamType | null; exam_date: string | null; clash_group: number | null }
+interface CourseItem { course: string; exam_type: ExamType | null; exam_date: string | null; clash_group: number | null;
+  issue: Issue | null; session_type: "lecture" | "section" | null; session_no: number | null }
 
 /** A request as a conversation (WhatsApp is the bar): sticky header, folded request details, day-grouped bubbles,
  *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
@@ -28,6 +30,7 @@ export default function ThreadPage() {
   const [absence, setAbsence] = useState<AbsenceItem[]>([]);
   const [regrade, setRegrade] = useState<string[]>([]);
   const [excuse, setExcuse] = useState<CourseItem[]>([]);
+  const [issue, setIssue] = useState<CourseItem | null>(null);   // course problem (0028)
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -56,7 +59,7 @@ export default function ThreadPage() {
       supabase.from("threads").select("*, students(name, group_code)").eq("id", tid).maybeSingle(),
       supabase.from("messages").select("*").eq("thread_id", tid).order("created_at"),
       firstLoad ? supabase.from("absence_items").select("course, session_type, week").eq("thread_id", tid).order("week").order("course") : null,
-      firstLoad ? supabase.from("regrade_items").select("course, exam_type, exam_date, clash_group").eq("thread_id", tid).order("clash_group").order("course").order("exam_date") : null,
+      firstLoad ? supabase.from("regrade_items").select("course, exam_type, exam_date, clash_group, issue, session_type, session_no").eq("thread_id", tid).order("clash_group").order("course").order("exam_date") : null,
     ]);
     if (my !== seq.current) return;
     if (th.error || m.error || ab?.error || rg?.error) return setState((s) => (s === "ok" ? s : "error"));
@@ -70,7 +73,8 @@ export default function ThreadPage() {
       setAbsence((ab.data as AbsenceItem[]) ?? []);
       const items = (rg.data as CourseItem[]) ?? [];
       setRegrade([...new Set(items.map((r) => r.course))]);
-      setExcuse(items.filter((r) => r.exam_type));   // excuse rows and clash cards; clash cards are grouped below
+      setExcuse(items.filter((r) => r.exam_type && !r.issue));   // excuse rows and clash cards; clash cards are grouped below
+      setIssue(items.find((r) => r.issue) ?? null);
     }
     setState("ok");
   }
@@ -181,7 +185,13 @@ export default function ThreadPage() {
                   <Icon name={thread.excuse_reason === "medical" ? "medical" : "note"} size={14} />{t(thread.excuse_reason === "medical" ? "reasonMedical" : "reasonOther")}</span>
                 {thread.excuse_reason === "medical" && !isStudent && <span className="hint">{t("medicalReportCheck")}</span>}</li>
             )}
-            {clashCards.length > 0 ? clashCards.map(([g, two]) => (
+            {issue ? (
+              <li className="issue-row"><b dir="ltr">{issue.course}</b>
+                <span className="badge late"><Icon name={ISSUES.find((x) => x.k === issue.issue)!.icon} size={14} />{t(ISSUES.find((x) => x.k === issue.issue)!.label)}</span>
+                {issue.session_type && <span className="badge closed num">{t(issue.session_type === "lecture" ? "lecture" : "sectionType")} {issue.session_no}</span>}
+                {issue.exam_type && <span className="badge closed">{examLabel(issue.exam_type)}</span>}</li>
+            )
+            : clashCards.length > 0 ? clashCards.map(([g, two]) => (
               // 0024: one block per clash card: number, exam type, date, then the two courses
               <li key={g} className="clash-pair">
                 <span className="clash-card-head"><b>{t("clashN")} {g}</b>
