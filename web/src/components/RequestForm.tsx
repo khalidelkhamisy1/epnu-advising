@@ -86,7 +86,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
                 </div>
               </div>
               <div className="stack" style={{ gap: 6 }}>
-                <span className="field-label" id={`week-${i}`}>{t("absenceWeeks")}{r.weeks.length ? <span className="num" dir="ltr"> · {r.weeks.join(", ")}</span> : ""}</span>
+                <span className="field-label" id={`week-${i}`}>{t("absenceWeeks")}{r.weeks.length ? <span className="num"> · <bdi dir="ltr">{r.weeks.join(", ")}</bdi></span> : ""}</span>
                 <span className="hint">{t("weeksHint")}</span>
                 <div className="week-grid" role="group" aria-labelledby={`week-${i}`}>
                   {WEEKS.map((w) => (

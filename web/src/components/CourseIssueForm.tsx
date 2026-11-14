@@ -16,7 +16,7 @@ export const ISSUES: { k: Issue; icon: IconName; label: Key; desc: Key; body: Ke
   { k: "activity", icon: "note", label: "issueActivity", desc: "issueActivityDesc", body: "issueActivityBody", ph: "issueActivityPh" },
 ];
 type Session = "lecture" | "section";
-const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
+const NUMBERS = Array.from({ length: 15 }, (_, i) => i + 1);   // same grid as the absence weeks (0029: several at once)
 
 export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => void }) {
   const { t } = useI18n();
@@ -24,7 +24,8 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
   const [course, setCourse] = useState("");
   const [issue, setIssue] = useState<Issue | null>(null);
   const [session, setSession] = useState<Session>("lecture");
-  const [no, setNo] = useState(0);
+  const [nos, setNos] = useState<number[]>([]);
+  const toggleNo = (n: number) => setNos((xs) => (xs.includes(n) ? xs.filter((x) => x !== n) : [...xs, n].sort((a, b) => a - b)));
   const [exam, setExam] = useState<ExamType>("midterm");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,13 +44,13 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!issue) return setErr(t("issuePick"));
-    if (needsSession && !no) return setErr(t("issueNumberPick"));
+    if (needsSession && !nos.length) return setErr(t("issueNumberPick"));
     if (!body.trim()) return setErr(t("issueBodyNeeded"));
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_course_issue", {
       p_course: course, p_issue: issue,
-      p_session_type: needsSession ? session : null, p_session_no: needsSession ? no : null,
+      p_session_type: needsSession ? session : null, p_session_nos: needsSession ? nos : null,
       p_exam_type: issue === "exam" ? exam : null, p_body: body.trim(),
     });
     setBusy(false);
@@ -82,7 +83,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
       </div>
 
       {needsSession && (
-        <div className="issue-where">
+        <>
           <div className="stack" style={{ gap: 6 }}>
             <span className="field-label" id="sess">{t("issueIn")}</span>
             <div className="segmented" role="group" aria-labelledby="sess">
@@ -91,13 +92,15 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
               ))}
             </div>
           </div>
-          <label>{t(session === "lecture" ? "issueLectureNo" : "issueSectionNo")}
-            <select value={no} onChange={(e) => setNo(Number(e.target.value))} required>
-              <option value={0} disabled>{t("issueNumberPh")}</option>
-              {NUMBERS.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-        </div>
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="field-label" id="nos">{t(session === "lecture" ? "issueLectureNos" : "issueSectionNos")}
+              {nos.length ? <span className="num"> · <bdi dir="ltr">{nos.join(", ")}</bdi></span> : ""}</span>
+            <span className="hint">{t(session === "lecture" ? "issueLecturesHint" : "issueSectionsHint")}</span>
+            <div className="week-grid" role="group" aria-labelledby="nos">
+              {NUMBERS.map((n) => <button type="button" key={n} aria-pressed={nos.includes(n)} onClick={() => toggleNo(n)}>{n}</button>)}
+            </div>
+          </div>
+        </>
       )}
 
       {issue === "exam" && (

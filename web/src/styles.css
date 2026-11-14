@@ -352,8 +352,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .type-card.support .ico { background: var(--t-support); color: var(--on-type); }
 .type-card.course_issue .ico { background: var(--t-course_issue); }
 .issue-pick .reason-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.issue-where { display: grid; gap: var(--s3); grid-template-columns: 1fr 1fr; align-items: end; }
-@media (max-width: 380px) { .issue-where { grid-template-columns: 1fr; } }
 .type-card b { display: block; font-size: var(--fs-lg); }
 .type-card span { color: var(--muted); font-size: var(--fs-sm); }
 

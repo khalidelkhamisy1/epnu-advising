@@ -159,34 +159,35 @@ def probes_step23(url, key, acc, t, q):
     call(url, key, "POST", "/rest/v1/rpc/set_my_courses", t["student_b"], {"p_course_ids": ids})
     def ci(issue, st=None, no=None, ex=None, course="Test Course", who="student_b", body="rls_test 23"):
         return call(url, key, "POST", "/rest/v1/rpc/start_course_issue", t.get(who),
-                    {"p_course": course, "p_issue": issue, "p_session_type": st, "p_session_no": no, "p_exam_type": ex, "p_body": body})
-    out.append(("a problem kind must be picked", ci("boring", "lecture", 3)[0] >= 400))
-    out.append(("missing content needs lecture/section and a number", ci("missing_content")[0] >= 400 and ci("missing_content", "lab", 3)[0] >= 400))
-    out.append(("lecture number stays in range", ci("explanation", "lecture", 99)[0] >= 400))
+                    {"p_course": course, "p_issue": issue, "p_session_type": st, "p_session_nos": no, "p_exam_type": ex, "p_body": body})
+    out.append(("a problem kind must be picked", ci("boring", "lecture", [3])[0] >= 400))
+    out.append(("an empty number list is refused", ci("missing_content", "lecture", [])[0] >= 400))
+    out.append(("missing content needs lecture/section and a number", ci("missing_content")[0] >= 400 and ci("missing_content", "lab", [3])[0] >= 400))
+    out.append(("lecture number stays in range", ci("explanation", "lecture", [2, 99])[0] >= 400))
     out.append(("an exam problem needs the exam type", ci("exam")[0] >= 400 and ci("exam", ex="quiz")[0] >= 400))
-    out.append(("a course problem needs a message", ci("explanation", "section", 2, body="  ")[0] >= 400))
-    out.append(("unregistered course is refused", ci("explanation", "lecture", 1, course="Medicinal Plants")[0] >= 400))
-    out.append(("advisors cannot send a course problem", ci("explanation", "lecture", 1, who="advisor_a")[0] >= 400))
-    out.append(("anon cannot send a course problem", ci("explanation", "lecture", 1, who=None)[0] >= 400))
-    c1, t1 = ci("missing_content", "section", 4)
-    c2, t2 = ci("exam", "lecture", 2, "final")          # lecture details are dropped for an exam problem
-    c3, t3 = ci("activity", "lecture", 2, "final")      # an activity question keeps only the course and the message
+    out.append(("a course problem needs a message", ci("explanation", "section", [2], body="  ")[0] >= 400))
+    out.append(("unregistered course is refused", ci("explanation", "lecture", [1], course="Medicinal Plants")[0] >= 400))
+    out.append(("advisors cannot send a course problem", ci("explanation", "lecture", [1], who="advisor_a")[0] >= 400))
+    out.append(("anon cannot send a course problem", ci("explanation", "lecture", [1], who=None)[0] >= 400))
+    c1, t1 = ci("missing_content", "section", [7, 4, 4])     # several numbers, repeats dropped, sorted
+    c2, t2 = ci("exam", "lecture", [2], "final")          # lecture details are dropped for an exam problem
+    c3, t3 = ci("activity", "lecture", [2], "final")      # an activity question keeps only the course and the message
     try:
         out.append(("students send a course problem", c1 == 200 and c2 == 200))
         out.append(("an activity question keeps no lecture or exam details", c3 == 200 and
-                    q("student_b", f"regrade_items?select=issue,session_type,session_no,exam_type&thread_id=eq.{t3}")
-                    == [{"issue": "activity", "session_type": None, "session_no": None, "exam_type": None}]))
+                    q("student_b", f"regrade_items?select=issue,session_type,session_nos,exam_type&thread_id=eq.{t3}")
+                    == [{"issue": "activity", "session_type": None, "session_nos": None, "exam_type": None}]))
         if c1 == 200 and c2 == 200:
             out.append(("rows keep the problem details",
-                        q("student_b", f"regrade_items?select=issue,session_type,session_no,exam_type&thread_id=eq.{t1}")
-                        == [{"issue": "missing_content", "session_type": "section", "session_no": 4, "exam_type": None}] and
-                        q("student_b", f"regrade_items?select=issue,session_type,session_no,exam_type&thread_id=eq.{t2}")
-                        == [{"issue": "exam", "session_type": None, "session_no": None, "exam_type": "final"}]))
+                        q("student_b", f"regrade_items?select=issue,session_type,session_nos,exam_type&thread_id=eq.{t1}")
+                        == [{"issue": "missing_content", "session_type": "section", "session_nos": [4, 7], "exam_type": None}] and
+                        q("student_b", f"regrade_items?select=issue,session_type,session_nos,exam_type&thread_id=eq.{t2}")
+                        == [{"issue": "exam", "session_type": None, "session_nos": None, "exam_type": "final"}]))
             out.append(("a course problem reaches the course coordinator", len(q("advisor_a", f"threads?select=id&id=eq.{t1}")) == 1))
             out.append(("other students do not see it", q("student_a2", f"threads?select=id&id=in.({t1},{t2})") == []))
-            call(url, key, "PATCH", f"/rest/v1/regrade_items?thread_id=eq.{t1}", t["student_b"], {"session_no": 9})
+            call(url, key, "PATCH", f"/rest/v1/regrade_items?thread_id=eq.{t1}", t["student_b"], {"session_nos": [9]})
             out.append(("details cannot be changed afterwards",
-                        q("student_b", f"regrade_items?select=session_no&thread_id=eq.{t1}") == [{"session_no": 4}]))
+                        q("student_b", f"regrade_items?select=session_nos&thread_id=eq.{t1}") == [{"session_nos": [4, 7]}]))
     finally:
         for th in (t1, t2, t3):
             if isinstance(th, int):
