@@ -30,7 +30,7 @@ export default function Login() {
           <img src="/pharmacy-logo.webp" alt="Faculty of Pharmacy" width={72} height={72} />
         </div>
         <h1>{t("appName")}</h1>
-        <p className="muted">{t("faculty")}</p>
+        <p className="muted">{t("tagline")}<br />{t("faculty")}</p>
         <form onSubmit={submit} className="stack">
           <label>
             {t("login")}

@@ -2,7 +2,7 @@ import type { IconName } from "./components/Icon";
 import type { Key } from "./i18n";
 
 // Every request type in one place (0012, 0013, 0019). Course kinds keep their course rows in regrade_items.
-export type Kind = "question" | "absence" | "regrade" | "exam_excuse" | "exam_clash" | "withdraw";
+export type Kind = "question" | "absence" | "regrade" | "exam_excuse" | "exam_clash" | "withdraw" | "support";
 export type CourseKind = "regrade" | "exam_excuse" | "exam_clash" | "withdraw";
 
 export const KINDS: { k: Kind; icon: IconName; label: Key; desc: Key }[] = [
@@ -11,6 +11,7 @@ export const KINDS: { k: Kind; icon: IconName; label: Key; desc: Key }[] = [
   { k: "exam_clash", icon: "clash", label: "kindExamClash", desc: "typeExamClashDesc" },
   { k: "regrade", icon: "regrade", label: "kindRegrade", desc: "typeRegradeDesc" },
   { k: "withdraw", icon: "withdraw", label: "kindWithdraw", desc: "typeWithdrawDesc" },
+  { k: "support", icon: "heart", label: "kindSupport", desc: "typeSupportDesc" },   // 0025
   { k: "question", icon: "question", label: "kindQuestion", desc: "typeQuestionDesc" },
 ];
 

@@ -4,7 +4,7 @@ import { useAuth } from "../auth";
 import { cairoToISO, fmtTime, TZ, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 
-interface Slot { id: number; staff_name: string; starts_at: string; ends_at: string; location: string | null; capacity: number }
+interface Slot { id: number; staff_name: string; starts_at: string; ends_at: string; location: string | null; capacity: number | null }   // null = no limit (0025)
 interface Booking { id: number; slot_id: number; student_id: string; note: string | null; students?: { name: string | null } | null }
 
 async function availability(): Promise<Record<number, number>> {
@@ -41,7 +41,6 @@ export function AdvisorOfficeHours() {
   const [from, setFrom] = useState("10:00");
   const [to, setTo] = useState("11:00");
   const [location, setLocation] = useState("");
-  const [capacity, setCapacity] = useState(3);
   const [err, setErr] = useState("");
 
   async function load() {
@@ -63,7 +62,7 @@ export function AdvisorOfficeHours() {
     if (!(end > start) || start < new Date()) return setErr(t("slotTimeError"));
     const { error } = await supabase.from("office_hours").insert({
       staff_name: profile?.staff_name, starts_at: start.toISOString(), ends_at: end.toISOString(),
-      location: location.trim() || null, capacity,
+      location: location.trim() || null,        // no student limit (owner, 2026-11-14)
     });
     if (error) return setErr(t("error"));
     load();
@@ -88,7 +87,6 @@ export function AdvisorOfficeHours() {
             <label>{t("to")}<input type="time" value={to} required onChange={(e) => setTo(e.target.value)} /></label>
           </div>
           <label>{t("location")}<input value={location} maxLength={120} onChange={(e) => setLocation(e.target.value)} /></label>
-          <label>{t("capacity")}<input type="number" min={1} max={50} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} /></label>
           {err && <div className="error" role="alert">{err}</div>}
           <p className="hint">{t("cairoTime")}</p>
           <button className="btn primary">{t("addSlot")}</button>
@@ -102,7 +100,8 @@ export function AdvisorOfficeHours() {
             <article key={s.id} className="slot">
               <div className="row between" style={{ alignItems: "flex-start" }}>
                 <SlotHead s={s} lang={lang} who={false} />
-                <span className={`badge ${mine.length >= s.capacity ? "closed" : "answered"}`}><Icon name="users" size={14} />{mine.length}/{s.capacity}</span>
+                <span className={`badge ${s.capacity !== null && mine.length >= s.capacity ? "closed" : "answered"}`}><Icon name="users" size={14} />
+                  {s.capacity === null ? `${mine.length} ${t("bookedLabel")}` : `${mine.length}/${s.capacity}`}</span>
               </div>
               {mine.length > 0 && <ul className="slot-people">{mine.map((b) => (
                 <li key={b.id}><b>{b.students?.name ?? b.student_id}</b> <span className="muted" dir="ltr">{b.student_id}</span>
@@ -155,21 +154,23 @@ export function StudentOfficeHours() {
     load();
   }
 
+  // only what can still be booked (owner, 2026-11-14): open slots, slots with places left, and my own booking
+  const shown = slots.filter((s) => mine.some((b) => b.slot_id === s.id) || s.capacity === null || s.capacity - (booked[s.id] ?? 0) > 0);
   return (
     <div className="page">
       <div className="page-head"><h1>{t("advisorSlots")}</h1></div>
       {err && <div className="error" role="alert">{err}</div>}
-      {slots.length === 0 ? (
+      {shown.length === 0 ? (
         <div className="card empty"><span className="ico"><Icon name="calendar" size={26} /></span><b>{t("noSlots")}</b></div>
-      ) : <div className="slots">{slots.map((s) => {
+      ) : <div className="slots">{shown.map((s) => {
         const my = mine.find((b) => b.slot_id === s.id);
-        const left = s.capacity - (booked[s.id] ?? 0);
+        const left = s.capacity === null ? Infinity : s.capacity - (booked[s.id] ?? 0);
         return (
           <article key={s.id} className={`slot card${my ? " mine" : ""}`}>
             <div className="row between" style={{ alignItems: "flex-start" }}>
               <SlotHead s={s} lang={lang} />
               {my ? <span className="badge answered"><Icon name="check" size={14} />{t("myBooking")}</span>
-                : <span className={`badge ${left > 0 ? "needs" : "closed"}`}><Icon name="users" size={14} />{left === 1 ? t("placeOne") : left > 0 ? `${left} ${t("places")}` : t("full")}</span>}
+                : <span className="badge needs"><Icon name="check" size={14} />{left === Infinity ? t("slotOpen") : left === 1 ? t("placeOne") : `${left} ${t("places")}`}</span>}
             </div>
             {my ? (
               <button className="btn block danger" onClick={() => cancel(my.id)}><Icon name="x" size={18} />{t("cancelBooking")}</button>

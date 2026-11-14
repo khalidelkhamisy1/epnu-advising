@@ -75,7 +75,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
   useEffect(() => { load(); }, [filter, kind, group, pages, scope, profile?.staff_name]);
   usePoll(() => load(true));
 
-  async function exportKind(k: Exclude<Kind, "question">) {
+  async function exportKind(k: Exclude<Kind, "question" | "support">) {   // support stays out of exports (private)
     setNote("");
     try {
       const wanted = group ? [group] : scope === "mine" ? groups : null;

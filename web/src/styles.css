@@ -29,6 +29,7 @@
   --t-exam_excuse: #b4401b;
   --t-exam_clash: #a1620a;
   --t-withdraw: #4a5568;
+  --t-support: #0f766e;
 
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
@@ -235,6 +236,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .segmented button[aria-pressed="true"], .segmented button[aria-selected="true"] { background: var(--surface); color: var(--navy); box-shadow: var(--shadow-1); }
 .segmented .count { background: var(--blue-fill); }
 .chips { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
 .chip {
   flex: none; min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r-pill); border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
@@ -275,6 +277,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .type-tag.exam_excuse::before { background: var(--t-exam_excuse); }
 .type-tag.exam_clash::before { background: var(--t-exam_clash); }
 .type-tag.withdraw::before { background: var(--t-withdraw); }
+.type-tag.support::before { background: var(--t-support); }
 
 /* ---------------------------------------------------------------- lists */
 .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }
@@ -333,6 +336,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .type-card.exam_excuse .ico { background: var(--t-exam_excuse); }
 .type-card.exam_clash .ico { background: var(--t-exam_clash); }
 .type-card.withdraw .ico { background: var(--t-withdraw); }
+.type-card.support .ico { background: var(--t-support); color: var(--on-type); }
 .type-card b { display: block; font-size: var(--fs-lg); }
 .type-card span { color: var(--muted); font-size: var(--fs-sm); }
 
@@ -680,7 +684,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
   --ink: #e8edf5; --ink-2: #c3ccda; --muted: #95a1b4;
   --bg: #0d1219; --surface: #161d28; --surface-2: #1c2532; --line: #263142; --line-strong: #364357;
   --ok: #5cc98d; --ok-bg: #12301f; --warn: #f0b356; --warn-bg: #33260e; --danger: #f2877b; --danger-bg: #3a1815;
-  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd;
+  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4); --shadow-2: 0 6px 18px rgba(0, 0, 0, .5); --shadow-pop: 0 8px 28px rgba(0, 0, 0, .55);
   --brand: #0b1f3d; --seg-bg: #0f151e; --badge-closed-bg: #253041; --skel-a: #1a222e; --skel-b: #222c3a;
   --placeholder: #6f7b8f; --toast-bg: #2a3446; --backdrop: rgb(0 0 0 / .6); --danger-line: #5c2a24;
@@ -695,7 +699,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
   --ink: #e8edf5; --ink-2: #c3ccda; --muted: #95a1b4;
   --bg: #0d1219; --surface: #161d28; --surface-2: #1c2532; --line: #263142; --line-strong: #364357;
   --ok: #5cc98d; --ok-bg: #12301f; --warn: #f0b356; --warn-bg: #33260e; --danger: #f2877b; --danger-bg: #3a1815;
-  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd;
+  --t-question: #8fa9da; --t-absence: #6a97ec; --t-regrade: #a88be3; --t-exam_excuse: #e5845d; --t-exam_clash: #dca04a; --t-withdraw: #9eaabd; --t-support: #4cc3b1;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4); --shadow-2: 0 6px 18px rgba(0, 0, 0, .5); --shadow-pop: 0 8px 28px rgba(0, 0, 0, .55);
   --brand: #0b1f3d; --seg-bg: #0f151e; --badge-closed-bg: #253041; --skel-a: #1a222e; --skel-b: #222c3a;
   --placeholder: #6f7b8f; --toast-bg: #2a3446; --backdrop: rgb(0 0 0 / .6); --danger-line: #5c2a24;
@@ -703,3 +707,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
   --wa-bg: #123222; --wa-bg-hover: #17402a; --wa-ink: #72d79d; --ok-line: #2c5a3f; --ok-tint: #13241b;
   color-scheme: dark;
 }
+
+/* psychological support (0025) */
+.callout.calm { background: color-mix(in srgb, var(--t-support) 12%, var(--surface)); color: var(--ink); }
+.callout.calm > svg { color: var(--t-support); }
+.support-urgent { display: flex; gap: 6px; align-items: flex-start; margin: 0; line-height: 1.6; }
+.support-urgent svg { flex: none; margin-top: 3px; color: var(--danger); }

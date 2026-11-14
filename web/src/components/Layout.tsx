@@ -44,7 +44,7 @@ export default function Layout({ children, full = false }: { children: ReactNode
           <img src="/pharmacy-logo-sm.webp" alt="" className="logo" width={36} height={36} />
           <div>
             <div className="brand-title">{t("appName")}</div>
-            <div className="brand-sub">{t("faculty")}</div>
+            <div className="brand-sub">{t("tagline")}</div>
           </div>
         </Link>
         <div className="top-actions">{!session && <LangSwitch className="btn ghost small" />}<ThemeToggle /></div>

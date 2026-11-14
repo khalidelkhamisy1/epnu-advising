@@ -121,6 +121,7 @@ def probes(url, key, acc):
     out += probes_step17(url, key, t, q)
     out += probes_step18(url, key, acc, t, q)
     out += probes_step19(url, key, acc, t, q)
+    out += probes_step20(url, key, acc, t, q)
     return out
 
 
@@ -143,6 +144,59 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step20(url, key, acc, t, q):
+    """0025: psychological support request (group advisors only) and open office hours (capacity null = no limit)."""
+    out = []
+    sa, sb = acc["student_a"]["login"], acc["student_b"]["login"]
+    sup = lambda who, body="rls_test 20": call(url, key, "POST", "/rest/v1/rpc/start_support", t.get(who), {"p_body": body})  # noqa: E731
+    out.append(("support needs a message", sup("student_a", "  ")[0] >= 400))
+    out.append(("advisors cannot open a support request", sup("advisor_a")[0] >= 400))
+    out.append(("anon cannot open a support request", sup(None)[0] >= 400))
+    out.append(("support kind cannot be set directly",
+                call(url, key, "POST", "/rest/v1/threads", t["student_a"], {"student_id": sa, "subject": "x", "kind": "support"})[0] >= 400))
+    ca, ta = sup("student_a")          # TEST-1: advised by advisor_a
+    cb, tb = sup("student_b")          # TEST-2: not advised by advisor_a, who coordinates Test Course there
+    try:
+        out.append(("students open a support request", ca == 200 and cb == 200))
+        if ca == 200 and cb == 200:
+            out.append(("support request carries its kind", q("student_a", f"threads?select=kind&id=eq.{ta}") == [{"kind": "support"}]))
+            out.append(("the group's advisor sees the support request", len(q("advisor_a", f"threads?select=id&id=eq.{ta}")) == 1))
+            out.append(("course staff do not see another group's support request", q("advisor_a", f"threads?select=id&id=eq.{tb}") == []))
+            out.append(("other students do not see it", q("student_a2", f"threads?select=id&id=in.({ta},{tb})") == []))
+            out.append(("support request reaches no course staff", q("admin", f"thread_staff?select=staff_name&thread_id=in.({ta},{tb})") == []))
+    finally:
+        for sid_, th in ((sa, ta), (sb, tb)):
+            if isinstance(th, int):
+                call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{th}", t["admin"])
+    # open office hours
+    c, new = call(url, key, "POST", "/rest/v1/office_hours?select=id,capacity", t["advisor_a"],
+                  {"staff_name": "Test Advisor A", "starts_at": "2099-03-01T08:00:00Z", "ends_at": "2099-03-01T09:00:00Z"})
+    out.append(("a new slot has no limit by default", c in (200, 201) and new and new[0]["capacity"] is None))
+    if c in (200, 201) and new:
+        nid = new[0]["id"]
+        try:
+            codes = [call(url, key, "POST", "/rest/v1/bookings", t[who], {"slot_id": nid, "student_id": acc[who]["login"]})[0]
+                     for who in ("student_a", "student_a2")]
+            out.append(("an open slot takes every student", all(x in (200, 201) for x in codes)))
+            out.append(("an open slot can still be given a limit at or above its bookings",
+                        call(url, key, "PATCH", f"/rest/v1/office_hours?id=eq.{nid}", t["advisor_a"], {"capacity": 2})[0] in (200, 204)))
+            out.append(("but not below them",
+                        call(url, key, "PATCH", f"/rest/v1/office_hours?id=eq.{nid}", t["advisor_a"], {"capacity": 1})[0] >= 400))
+        finally:
+            call(url, key, "DELETE", f"/rest/v1/office_hours?id=eq.{nid}", t["advisor_a"])
+    c, capped = call(url, key, "POST", "/rest/v1/office_hours?select=id", t["advisor_a"],
+                     {"staff_name": "Test Advisor A", "starts_at": "2099-03-02T08:00:00Z", "ends_at": "2099-03-02T09:00:00Z", "capacity": 1})
+    if c in (200, 201) and capped:
+        cid = capped[0]["id"]
+        try:
+            call(url, key, "POST", "/rest/v1/bookings", t["student_a"], {"slot_id": cid, "student_id": sa})
+            out.append(("a slot with a limit still refuses the extra student",
+                        call(url, key, "POST", "/rest/v1/bookings", t["student_a2"], {"slot_id": cid, "student_id": acc["student_a2"]["login"]})[0] >= 400))
+        finally:
+            call(url, key, "DELETE", f"/rest/v1/office_hours?id=eq.{cid}", t["advisor_a"])
     return out
 
 

@@ -3,7 +3,8 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 export type Lang = "ar" | "en";
 
 const T = {
-  appName: { ar: "الإرشاد الأكاديمي", en: "Academic Advising" },
+  appName: { ar: "مرشدي", en: "Morshedy" },   // app name (owner, 2026-11-14)
+  tagline: { ar: "الإرشاد الأكاديمي · كلية الصيدلة", en: "Academic advising · Faculty of Pharmacy" },
   faculty: { ar: "كلية الصيدلة · جامعة شرق بورسعيد الأهلية", en: "Faculty of Pharmacy · East Port Said National University" },
   signIn: { ar: "تسجيل الدخول", en: "Sign in" },
   signOut: { ar: "خروج", en: "Sign out" },
@@ -88,6 +89,21 @@ const T = {
   absenceWeeks: { ar: "الأسابيع", en: "Weeks" },
   weeksHint: { ar: "تقدر تختار أكتر من أسبوع لنفس المادة.", en: "You can pick more than one week for the same course." },
   tooManyAbsences: { ar: "الطلب الواحد فيه 30 غياب بحد أقصى. ابعت الباقي في طلب تاني.", en: "One request can hold up to 30 absences. Send the rest in another request." },
+  kindSupport: { ar: "دعم نفسي", en: "Psychological support" },
+  typeSupportDesc: { ar: "لو حاسس بضغط أو قلق وعايز حد تتكلم معاه", en: "Feeling pressure or worry and want someone to talk to" },
+  supportSafe: { ar: "مكانك آمن هنا. كلامك سري، ومش بيوصل غير لمرشد مجموعتك.", en: "You are safe here. What you write is private and reaches only your group advisor." },
+  supportTopic: { ar: "عايز تتكلم عن إيه؟ (اختياري)", en: "What would you like to talk about? (optional)" },
+  supportTopicStudy: { ar: "ضغط الدراسة", en: "Study pressure" },
+  supportTopicAnxiety: { ar: "قلق أو توتر", en: "Worry or stress" },
+  supportTopicPersonal: { ar: "مشكلة شخصية أو عائلية", en: "A personal or family matter" },
+  supportTopicOther: { ar: "حاجة تانية", en: "Something else" },
+  supportMessage: { ar: "احكي اللي حاسس بيه، براحتك", en: "Tell us how you feel, in your own words" },
+  supportWay: { ar: "تحب نتكلم إزاي؟", en: "How would you like to talk?" },
+  supportWayChat: { ar: "رسايل هنا", en: "Messages here" },
+  supportWayMeet: { ar: "مقابلة مع المرشد", en: "Meet my advisor" },
+  supportUrgent: { ar: "لو حاسس إنك في خطر دلوقتي أو ممكن تأذي نفسك، كلّم الإسعاف 123 أو روح أقرب طوارئ فورًا، ومتستناش الرد.", en: "If you feel in danger right now or might hurt yourself, call the ambulance on 123 or go to the nearest emergency room now; do not wait for a reply." },
+  supportTopicLine: { ar: "الموضوع", en: "Topic" },
+  supportWayLine: { ar: "طريقة التواصل المفضلة", en: "Preferred way to talk" },
   kindQuestion: { ar: "سؤال عام", en: "General question" },
   kindAbsence: { ar: "غياب", en: "Absence" },
   installApp: { ar: "تثبيت التطبيق", en: "Install app" },
@@ -279,15 +295,17 @@ const T = {
   popWhyAndroid: { ar: "عشان الرد يظهرلك فوق الشاشة وإنت بتستخدم الموبايل، فعّل الخيار ده مرة واحدة:", en: "To see replies pop up while you use your mobile, turn this on once:" },
   popWhyIOS: { ar: "عشان الرد يظهرلك كلافتة فوق الشاشة، اتأكد من الإعداد ده مرة واحدة:", en: "To see replies as a banner at the top, check this once:" },
   popAndroid1: { ar: "افتح الإعدادات ← التطبيقات ← Chrome.", en: "Open Settings → Apps → Chrome." },
-  popAndroid1App: { ar: "افتح الإعدادات ← التطبيقات ← الإرشاد.", en: "Open Settings → Apps → Advising." },
+  popAndroid1App: { ar: "افتح الإعدادات ← التطبيقات ← مرشدي.", en: "Open Settings → Apps → Morshedy." },
   popAndroid2: { ar: "اضغط \"الإشعارات\".", en: "Tap \"Notifications\"." },
   popAndroid3: { ar: "اختار الموقع (epnu-advising) من قايمة المواقع.", en: "Pick the site (epnu-advising) from the sites list." },
   popAndroid4: { ar: "شغّل \"الظهور على الشاشة\" (ممكن يكون اسمه \"تنبيه منبثق\" أو Pop on screen) وخلّي الصوت شغال.", en: "Turn on \"Pop on screen\" and keep the sound on." },
-  popIOS1: { ar: "افتح الإعدادات ← الإشعارات ← الإرشاد.", en: "Open Settings → Notifications → Advising." },
+  popIOS1: { ar: "افتح الإعدادات ← الإشعارات ← مرشدي.", en: "Open Settings → Notifications → Morshedy." },
   popIOS2: { ar: "خلّي \"السماح بالإشعارات\" شغال، وعلّم على \"اللافتات\".", en: "Keep \"Allow Notifications\" on and tick \"Banners\"." },
   popIOS3: { ar: "اختار شكل اللافتة \"دائمة\" لو عايزها تفضل لحد ما تقفلها.", en: "Set the banner style to \"Persistent\" if you want it to stay until you close it." },
   popDone: { ar: "تمام", en: "Got it" },
   popRow: { ar: "إشعارات تظهر فوق الشاشة", en: "Pop-up notifications" },
+  bookedLabel: { ar: "حاجزين", en: "booked" },
+  slotOpen: { ar: "متاح", en: "Open" },
   appearance: { ar: "المظهر", en: "Appearance" },
   themeAuto: { ar: "تلقائي (زي الموبايل)", en: "Auto (like the device)" },
   themeToDark: { ar: "الوضع الغامق", en: "Dark mode" },
@@ -403,7 +421,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.title = `${T.appName[lang]} | ${lang === "ar" ? "كلية الصيدلة" : "Faculty of Pharmacy"}`;
+    document.title = `${T.appName[lang]} | ${lang === "ar" ? "الإرشاد الأكاديمي" : "Academic advising"}`;
   }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);

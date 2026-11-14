@@ -4,6 +4,7 @@ import Icon from "../components/Icon";
 import ExamClashForm from "../components/ExamClashForm";
 import ExamExcuseForm from "../components/ExamExcuseForm";
 import RequestForm from "../components/RequestForm";
+import SupportForm from "../components/SupportForm";
 import { useI18n } from "../i18n";
 import { NEW_KINDS as TYPES } from "../kinds";
 import { supabase } from "../supabase";
@@ -19,7 +20,7 @@ export default function NewRequest() {
   const [hasCourses, setHasCourses] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!k || k === "question") return;
+    if (!k || k === "question" || k === "support") return;
     supabase.from("student_courses").select("course_id", { count: "exact", head: true })
       .then(({ count, error }) => setHasCourses(error ? true : !!count));
   }, [k]);
@@ -49,6 +50,7 @@ export default function NewRequest() {
     <div className="page">
       <div className="page-head">{back}<h1>{t(label)}</h1></div>
       {k === "question" ? <QuestionForm onSent={sent} />
+        : k === "support" ? <SupportForm onSent={sent} />
         : hasCourses === null ? <div className="skeleton" style={{ height: 160 }} />
         : !hasCourses ? (
           <>

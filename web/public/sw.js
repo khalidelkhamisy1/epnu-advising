@@ -7,7 +7,7 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(Promise.all([self.registration.showNotification(d.title || "الإرشاد الأكاديمي", {
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || "مرشدي", {
     body: d.body || "",
     silent: false,                    // the phone's notification sound plays (unless the phone itself is on silent)
     vibrate: [200, 100, 200],
