@@ -4,7 +4,7 @@ import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth";
 import { Key, useI18n } from "../i18n";
 import { OVERDUE_HOURS } from "../kinds";
-import { myGroupCodes, supabase } from "../supabase";
+import { myGroupCodes, overdueColumn, supabase } from "../supabase";
 import { myThreads } from "../threads";
 import { usePoll } from "../usePoll";
 import DevCredit from "./DevCredit";
@@ -34,9 +34,9 @@ export default function Nav() {
     const open = new Set<number>();
     if (codes.length) {
       // 0030: coordinator-led requests count for the advisor only after 48 h without a reply
-      const late = new Date(Date.now() - OVERDUE_HOURS * 3600e3).toISOString();
+      const late = new Date(Date.now() - OVERDUE_HOURS * 3600e3).toISOString(), col = await overdueColumn();
       const { data } = await supabase.from("threads").select("id, students!inner(group_code)").eq("status", "open")
-        .in("students.group_code", codes).or(`routed.eq.false,waiting_since.lt.${late}`).limit(500);
+        .in("students.group_code", codes).or(`routed.eq.false,${col}.lt.${late}`).limit(500);
       ((data as { id: number }[]) ?? []).forEach((r) => open.add(r.id));
     }
     if (profile.staff_name) {             // requests that reach me as attendance / course coordinator (0018)

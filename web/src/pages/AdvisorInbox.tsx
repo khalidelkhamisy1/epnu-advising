@@ -6,7 +6,7 @@ import { Key, useI18n } from "../i18n";
 import { ESCALATE_HOURS, isCourseKind, isOverdue, Kind, NEW_KINDS } from "../kinds";
 import { withUnread } from "../threads";
 import { EXPORT_LIMIT, exportRequests } from "../exportCsv";
-import { myGroupCodes, supabase, Thread } from "../supabase";
+import { myGroupCodes, overdueColumn, supabase, Thread } from "../supabase";
 import { usePoll } from "../usePoll";
 
 const PAGE = 100;
@@ -42,10 +42,11 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
     if (my !== seq.current) return;
     setGroups(codes);
     const wanted = group ? [group] : codes;
+    const col = await overdueColumn();
     let q = supabase.from("threads").select("*, students!inner(name, group_code)")
       .order("updated_at", { ascending: false }).range(0, pages * PAGE);       // one extra row tells if there is more
     if (scope === "mine" || group) q = q.in("students.group_code", wanted);
-    if (filter === "overdue") q = q.eq("status", "open").lt("waiting_since", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+    if (filter === "overdue") q = q.eq("status", "open").lt(col, new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
     else if (filter !== "all") q = q.eq("status", filter);
     if (kind !== "all") q = q.eq("kind", kind);
     const { data, error } = await q;
@@ -58,7 +59,7 @@ export default function AdvisorInbox({ scope = "mine" }: { scope?: "mine" | "all
         let q2 = supabase.from("threads").select("*, students!inner(name, group_code), thread_staff!inner(staff_name)")
           .eq("thread_staff.staff_name", profile.staff_name)
           .order("updated_at", { ascending: false }).range(0, pages * PAGE);
-        if (filter === "overdue") q2 = q2.eq("status", "open").lt("waiting_since", new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
+        if (filter === "overdue") q2 = q2.eq("status", "open").lt(col, new Date(Date.now() - ESCALATE_HOURS * 3600e3).toISOString());
         else if (filter !== "all") q2 = q2.eq("status", filter);
         if (kind !== "all") q2 = q2.eq("kind", kind);
         const r2 = await q2;

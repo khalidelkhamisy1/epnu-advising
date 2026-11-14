@@ -35,11 +35,16 @@ function semesterStart(d = new Date()) {
 const cairoDay = (d: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(d));
 const today = () => cairoDay(new Date());
 const nextDay = (d: string) => new Date(new Date(d + "T00:00:00Z").getTime() + 864e5).toISOString().slice(0, 10);
-/** Cairo midnight at the start of day d (YYYY-MM-DD) as an ISO timestamp with its offset (+02:00 or +03:00). */
+const cairoOffset = (at: Date) =>      // hours ahead of UTC in Cairo at that instant (2 or 3)
+  (Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23" }).format(at)) - at.getUTCHours() + 24) % 24;
+/** First instant of Cairo day d (YYYY-MM-DD), as UTC ISO. On a summer-time change day the day does not start at a
+ *  plain 00:00 (spring: 00:00 is skipped; autumn: 23:00-24:00 of the day before repeats), so try the offsets of the
+ *  day before and of the day itself and keep the earliest instant that already falls on day d in Cairo. */
 function cairoStart(d: string) {
-  const noon = new Date(d + "T12:00:00Z");
-  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23" }).format(noon));
-  return `${d}T00:00:00+0${h - 12}:00`;
+  const noon = Date.parse(d + "T12:00:00Z");
+  const offs = new Set([cairoOffset(new Date(noon - 864e5)), cairoOffset(new Date(noon))]);
+  const starts = [...offs].map((o) => Date.parse(d + "T00:00:00Z") - o * 3600e3).filter((x) => cairoDay(new Date(x)) === d);
+  return new Date(Math.min(...starts)).toISOString();
 }
 
 function Bars({ rows, unit }: { rows: { label: string; n: number; extra?: string }[]; unit: string }) {

@@ -19,6 +19,18 @@ export interface Profile {
   must_choose_password: boolean;
   lang: "ar" | "en";
 }
+/** Column the overdue clock reads: threads.waiting_since (0035), or updated_at while the live database does not have
+ *  it yet, so the site keeps working if it is deployed before the migration. A missing column is Postgres 42703. */
+let waitCol: Promise<"waiting_since" | "updated_at"> | null = null;
+export function overdueColumn() {
+  waitCol ??= (async () => {
+    const { error } = await supabase.from("threads").select("waiting_since").limit(1);
+    if (error && error.code !== "42703") waitCol = null;          // network hiccup: ask again next time
+    return error?.code === "42703" ? "updated_at" : "waiting_since";
+  })();
+  return waitCol;
+}
+
 export interface Thread {
   id: number;
   student_id: string;
