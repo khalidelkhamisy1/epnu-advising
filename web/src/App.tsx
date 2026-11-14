@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import { InstallPrompt } from "./components/AppActions";
@@ -21,6 +21,7 @@ import StudentHome from "./pages/StudentHome";
 import StudentRequests from "./pages/StudentRequests";
 import ThreadPage from "./pages/ThreadPage";
 import { RequireWhatsapp } from "./whatsapp";
+import { hideSplash } from "./splash";
 
 /** Admin tables get the wide layout; every other screen is the mobile-first column. */
 function Shell({ children }: { children: ReactNode }) {
@@ -31,6 +32,9 @@ function Shell({ children }: { children: ReactNode }) {
 function Routed() {
   const { session, profile, profileState, loading, reloadProfile } = useAuth();
   const { t } = useI18n();
+  // the loading screen leaves once we know who is signed in (and their profile, if any)
+  const ready = !loading && !(session && profileState === "loading" && !profile);
+  useEffect(() => { if (ready) hideSplash(); }, [ready]);
   if (loading) return <div className="center pad">{t("loading")}</div>;
   if (!session) return <Login />;
   if (profileState === "loading" && !profile) return <Layout><div className="skeleton" style={{ height: 180 }} /></Layout>;

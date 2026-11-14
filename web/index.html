@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/pharmacy-logo.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/icon-192.png" type="image/png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0b3d6b" />
+    <meta name="theme-color" content="#0b2a55" />
     <meta name="color-scheme" content="light dark" />
     <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,8 +15,47 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
     <title>الإرشاد الأكاديمي | كلية الصيدلة</title>
+    <!-- loading screen (owner, 2026-11-14): inline so it paints before the app bundle; src/splash.ts removes it -->
+    <style>
+      #splash{position:fixed;inset:0;z-index:9999;background:#0b2a55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+        font-family:"Cairo",system-ui,sans-serif;text-align:center;padding:24px;transition:opacity .35s ease,visibility .35s}
+      #splash.out{opacity:0;visibility:hidden}
+      #splash svg{width:112px;height:112px;overflow:visible}
+      #splash b{color:#fff;font-size:20px;font-weight:700;margin-top:8px}
+      #splash span{color:#c9d6ec;font-size:13px}
+      #splash .t{animation:s-txt .45s ease .6s both}
+      #splash .ring{stroke-dasharray:151;transform:rotate(-45deg);transform-origin:32px 32px;animation:s-ring .6s cubic-bezier(.65,0,.35,1) .05s both}
+      #splash .tick{animation:s-fade .25s ease .45s both}
+      #splash .top{animation:s-top .45s cubic-bezier(.22,1,.36,1) .3s both}
+      #splash .bot{animation:s-bot .45s cubic-bezier(.22,1,.36,1) .3s both}
+      #splash .click{transform-origin:32px 32px;animation:s-click .2s ease-out .75s both}
+      #splash .spring{transform-origin:32px 32px;animation:s-spring .8s cubic-bezier(.4,0,.2,1) .8s both}
+      #splash .ping{transform-origin:32px 32px;opacity:0;animation:s-ping 1.6s ease-out 1.55s infinite}
+      @keyframes s-ring{from{stroke-dashoffset:151}to{stroke-dashoffset:0}}
+      @keyframes s-fade{from{opacity:0}to{opacity:.7}}
+      @keyframes s-top{from{transform:translateY(-15px);opacity:0}40%{opacity:1}75%{transform:translateY(1.2px)}to{transform:translateY(0);opacity:1}}
+      @keyframes s-bot{from{transform:translateY(15px);opacity:0}40%{opacity:1}75%{transform:translateY(-1.2px)}to{transform:translateY(0);opacity:1}}
+      @keyframes s-click{0%,100%{transform:scale(1)}40%{transform:scale(1.09)}}
+      @keyframes s-spring{0%{transform:rotate(-65deg)}30%{transform:rotate(14deg)}50%{transform:rotate(-7deg)}68%{transform:rotate(3.5deg)}84%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}
+      @keyframes s-ping{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(1.32);opacity:0}}
+      @keyframes s-txt{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .ping{display:none}}
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-label="جارٍ التحميل">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ping" cx="32" cy="32" r="24" fill="none" stroke="#f2b24c" stroke-width="2"/>
+        <circle class="ring" cx="32" cy="32" r="24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <path class="tick" d="M32 4v4M32 56v4M4 32h4M56 32h4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+        <g transform="rotate(45 32 32)"><g class="spring"><g class="click">
+          <rect class="bot" x="27.5" y="31" width="9" height="20" rx="4.5" fill="#fff"/>
+          <rect class="top" x="27.5" y="13" width="9" height="21.5" rx="4.5" fill="#f2b24c"/>
+        </g></g></g>
+      </svg>
+      <b class="t">الإرشاد الأكاديمي</b>
+      <span class="t">كلية الصيدلة · جامعة شرق بورسعيد الأهلية</span>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

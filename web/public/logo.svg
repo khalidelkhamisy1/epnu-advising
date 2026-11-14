@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Academic advising - compass and capsule">
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="M32 4v4M32 56v4M4 32h4M56 32h4" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+  <g transform="rotate(45 32 32)">
+    <rect x="27.5" y="31" width="9" height="20" rx="4.5" fill="#fff"/>
+    <rect x="27.5" y="13" width="9" height="21.5" rx="4.5" fill="#f2b24c"/>
+  </g>
+</svg>
