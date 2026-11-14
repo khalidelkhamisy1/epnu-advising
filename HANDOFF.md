@@ -23,7 +23,7 @@ One admin (Khaled El Khamisy, who is also advisor of AG-08) manages students, gr
 | 5 Sign-in, first-login choice, messages | done, verified |
 | 6 Advisor dashboard, duties, office hours | done, verified. **Pending:** compare the duties page with `data/clean/duties.json` for 3 real TAs (now possible) |
 | 7 Admin pages | **done 2026-11-12**: re-review ACCEPT |
-| 8 Deploy (Vercel Hobby) | **live 2026-11-12: https://epnu-advising.vercel.app** (project `epnu-advising`, deploy from `web/`: `npx.cmd vercel@65.14.0 deploy --prod`) |
+| 8 Deploy (Vercel Hobby) | **live 2026-11-12: https://epnu-advising.vercel.app** (project `epnu-advising`; since 2026-11-14 connected to GitHub `khalidelkhamisy1/epnu-advising` (private), root `web`: every push to `master` deploys production. Apply a migration to live **before** pushing the web code that needs it) |
 
 ### Step 7 — fixes made after the REJECT (need a fresh review)
 1. Deactivation now cuts already-open sessions: `0010_inactive_and_sessions.sql` makes `app_private.my_student_id()` / `my_group()`
