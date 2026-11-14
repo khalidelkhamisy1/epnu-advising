@@ -28,6 +28,12 @@
       #splash b{color:#fff;font-size:20px;font-weight:700;margin-top:8px}
       #splash span{color:#c9d6ec;font-size:13px}
       #splash .t{animation:s-txt .45s ease .6s both}
+      #splash .credit{position:absolute;inset-inline:16px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;
+        animation:s-txt .5s ease .85s both}
+      #splash .credit i{font-style:normal;color:#f2b24c;font-size:11px;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+      #splash .credit strong{color:#fff;font-size:15px;font-weight:700}
+      #splash .credit small{color:#c9d6ec;font-size:12px;line-height:1.5}
+      @media (max-height:480px){#splash .credit{position:static;margin-top:8px}}
       #splash .ring{stroke-dasharray:151;transform:rotate(-45deg);transform-origin:32px 32px;animation:s-ring .6s cubic-bezier(.65,0,.35,1) .05s both}
       #splash .tick{animation:s-fade .25s ease .45s both}
       #splash .top{animation:s-top .45s cubic-bezier(.22,1,.36,1) .3s both}
@@ -59,6 +65,11 @@
       </svg>
       <b class="t">مرشدي</b>
       <span class="t">الإرشاد الأكاديمي · كلية الصيدلة</span>
+      <div class="credit">
+        <i>تطوير</i>
+        <strong>صيدلي/ خالد الخميسي</strong>
+        <small>معيد بقسم التكنولوجيا الصيدلية<br />جامعة شرق بورسعيد الأهلية</small>
+      </div>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
