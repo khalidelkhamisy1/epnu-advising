@@ -267,7 +267,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .advisor-chip { display: inline-flex; align-items: center; gap: 4px; padding-inline-start: 12px; border-radius: 999px; background: var(--blue-50); color: var(--navy); font-size: var(--fs-sm); font-weight: 600; }
 .advisor-chip .icon-btn { width: 36px; height: 36px; min-height: 36px; color: var(--navy); }
 .add-advisor { display: flex; gap: var(--s2); }
-.add-advisor select { flex: 1; min-width: 0; }
+.add-advisor select, .add-advisor input { flex: 1; min-width: 0; }
 .flag-box { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s3); }
 .flag-box input { flex: 1; min-width: 180px; }
 .type-tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
@@ -321,6 +321,17 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .hello .advisors span { background: rgba(255,255,255,.1); border-radius: var(--r-pill); padding: 2px 12px; font-size: var(--fs-sm); }
 .hello .btn.primary { background: #fff; border-color: #fff; color: #0b2a55; }
 .hello .btn.primary:hover { background: var(--blue-50); }
+/* group WhatsApp chat on the student card (0026) */
+.group-wa { display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3); border-radius: var(--r-md);
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; min-height: var(--tap); }
+.group-wa:hover { background: rgba(255,255,255,.14); }
+.group-wa-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #25d366; color: #fff; }
+.group-wa-text { flex: 1; min-width: 0; display: grid; line-height: 1.4; }
+.group-wa-text b { font-size: var(--fs-sm); }
+.group-wa-text small { font-size: var(--fs-xs); color: #c9d6ec; }
+.group-wa-text small span { white-space: nowrap; }
+.group-wa-go { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-sm); font-weight: 700; color: #7ee2a8; }
+.group-wa-go .chev { color: inherit; }
 
 /* new request: type cards */
 .type-cards { display: grid; gap: var(--s3); }

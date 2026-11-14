@@ -22,6 +22,7 @@ export default function StudentHome() {
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [anns, setAnns] = useState<Ann[]>([]);
   const [staff, setStaff] = useState<CourseStaff[] | null>(null);
+  const [groupLink, setGroupLink] = useState<string | null>(null);   // my group's WhatsApp group (0026)
 
   async function load() {
     const sid = profile?.student_id;
@@ -29,13 +30,15 @@ export default function StudentHome() {
     const { data: s } = await supabase.from("students").select("id, name, group_code, cohort").eq("id", sid).maybeSingle();
     setMe(s as Me);
     if (s?.group_code) {
-      const [ga, a] = await Promise.all([
+      const [ga, gl, a] = await Promise.all([
         supabase.from("group_advisors").select("staff_name").eq("group_code", s.group_code),
+        supabase.from("group_links").select("whatsapp_url").eq("group_code", s.group_code).maybeSingle(),
         supabase.from("announcements").select("id, title, body, created_at").eq("group_code", s.group_code)
           .order("created_at", { ascending: false }).limit(5),
       ]);
       setAdvisors(((ga.data as { staff_name: string }[]) ?? []).map((r) => r.staff_name));
       setAnns((a.data as Ann[]) ?? []);
+      if (!gl.error) setGroupLink((gl.data as { whatsapp_url: string } | null)?.whatsapp_url ?? null);
     }
     setThreads((await myThreads(session?.user.id, 3)) ?? []);
     const cs = await supabase.rpc("my_course_staff");
@@ -58,6 +61,13 @@ export default function StudentHome() {
         </div>
         {advisors.length > 0 && (
           <div className="advisors" aria-label={t("myAdvisors")}>{advisors.map((a) => <span key={a}>{a}<WaLink name={a} map={wa} /></span>)}</div>
+        )}
+        {groupLink && (
+          <a className="group-wa" href={groupLink} target="_blank" rel="noopener noreferrer">
+            <span className="group-wa-ico"><Icon name="whatsapp" size={20} /></span>
+            <span className="group-wa-text"><b>{t("groupChat")}</b><small>{t("groupChatHint")} <span dir="ltr">{me?.group_code}</span></small></span>
+            <span className="group-wa-go">{t("join")}<Icon name="chevron" size={16} className="chev" /></span>
+          </a>
         )}
         <Link to="/new" className="btn primary lg block"><Icon name="plus" />{t("newRequest")}</Link>
       </section>

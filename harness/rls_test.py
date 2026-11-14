@@ -122,6 +122,7 @@ def probes(url, key, acc):
     out += probes_step18(url, key, acc, t, q)
     out += probes_step19(url, key, acc, t, q)
     out += probes_step20(url, key, acc, t, q)
+    out += probes_step21(url, key, acc, t, q)
     return out
 
 
@@ -144,6 +145,38 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_step21(url, key, acc, t, q):
+    """0026 group WhatsApp links: a student reads only their own group's; the group's advisors theirs; admin writes."""
+    out = []
+    link = lambda c: "https://chat.whatsapp.com/" + c  # noqa: E731
+    g1 = q("student_a", "students?select=group_code&limit=1")
+    g2 = q("student_b", "students?select=group_code&limit=1")
+    if not (g1 and g2):
+        return [("dev has groups for step-21 probes", False)]
+    a, b = g1[0]["group_code"], g2[0]["group_code"]
+    for g in (a, b):
+        call(url, key, "DELETE", f"/rest/v1/group_links?group_code=eq.{g}", t["admin"])
+    try:
+        out.append(("admin saves a group link", call(url, key, "POST", "/rest/v1/group_links", t["admin"],
+                    {"group_code": a, "whatsapp_url": link("AbCdEfGhIjKlMn01")})[0] in (200, 201)))
+        call(url, key, "POST", "/rest/v1/group_links", t["admin"], {"group_code": b, "whatsapp_url": link("ZyXwVuTsRqPoNm02")})
+        out.append(("a link must be a WhatsApp group link", call(url, key, "PATCH", f"/rest/v1/group_links?group_code=eq.{a}", t["admin"],
+                    {"whatsapp_url": "https://evil.example/x"})[0] >= 400))
+        out.append(("a student reads their own group's link", len(q("student_a", f"group_links?select=whatsapp_url&group_code=eq.{a}")) == 1))
+        out.append(("a student cannot read another group's link", q("student_a", f"group_links?select=whatsapp_url&group_code=eq.{b}") == []))
+        out.append(("the group's advisor reads its link", len(q("advisor_a", f"group_links?select=whatsapp_url&group_code=eq.{a}")) == 1))
+        out.append(("anon reads no links", q(None, "group_links?select=group_code") == []))
+        out.append(("students cannot change links", call(url, key, "PATCH", f"/rest/v1/group_links?group_code=eq.{a}", t["student_a"],
+                    {"whatsapp_url": link("Hijacked000000001")}) is not None and
+                    q("admin", f"group_links?select=whatsapp_url&group_code=eq.{a}") == [{"whatsapp_url": link("AbCdEfGhIjKlMn01")}]))
+        out.append(("advisors cannot add links", call(url, key, "POST", "/rest/v1/group_links", t["advisor_a"],
+                    {"group_code": "TEST-X", "whatsapp_url": link("AbCdEfGhIjKlMn03")})[0] >= 400))
+    finally:
+        for g in (a, b):
+            call(url, key, "DELETE", f"/rest/v1/group_links?group_code=eq.{g}", t["admin"])
     return out
 
 

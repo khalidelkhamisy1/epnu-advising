@@ -15,13 +15,23 @@ export default function AdminGroups() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [pick, setPick] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
+  // group WhatsApp links (0026): saved value and the draft being typed, per group
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [linkMsg, setLinkMsg] = useState<Record<string, string>>({});
 
   async function load() {
-    const [g, a, s] = await Promise.all([
+    const [g, a, s, l] = await Promise.all([
       supabase.from("groups").select("*").order("code"),
       supabase.from("group_advisors").select("*"),
       supabase.from("staff").select("*").order("name"),
+      supabase.from("group_links").select("group_code, whatsapp_url"),
     ]);
+    if (!l.error) {
+      const m = Object.fromEntries(((l.data as { group_code: string; whatsapp_url: string }[]) ?? []).map((r) => [r.group_code, r.whatsapp_url]));
+      setLinks(m);
+      setDraft(m);
+    }
     if (g.error || a.error || s.error) return setErr(t("error"));
     setGroups((g.data as Group[]) ?? []);
     setGa((a.data as GA[]) ?? []);
@@ -42,6 +52,17 @@ export default function AdminGroups() {
     clearGroupCache();
     if (error) setErr(t("error"));
     load();
+  }
+
+  /** Save a group's WhatsApp link: tracking text after "?" is dropped; an empty field removes the link. */
+  async function saveLink(code: string) {
+    const url = (draft[code] ?? "").trim().split("?")[0];
+    if (url && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}$/.test(url)) return setLinkMsg({ ...linkMsg, [code]: t("groupLinkInvalid") });
+    const { error } = url
+      ? await supabase.from("group_links").upsert({ group_code: code, whatsapp_url: url, updated_at: new Date().toISOString() })
+      : await supabase.from("group_links").delete().eq("group_code", code);
+    setLinkMsg({ ...linkMsg, [code]: error ? t("error") : t("saved") });
+    if (!error) { setLinks({ ...links, [code]: url }); setDraft({ ...draft, [code]: url }); }
   }
 
   async function remove(code: string, name: string) {
@@ -83,6 +104,14 @@ export default function AdminGroups() {
                 </select>
                 <button className="btn small" disabled={!pick[g.code]} onClick={() => add(g.code)}><Icon name="plus" size={16} />{t("add")}</button>
               </div>
+              <span className="field-label">{t("groupLink")}</span>
+              <div className="add-advisor">
+                <input type="url" dir="ltr" inputMode="url" placeholder="https://chat.whatsapp.com/..." aria-label={`${t("groupLink")} ${g.code}`}
+                  value={draft[g.code] ?? ""} onChange={(e) => { setDraft({ ...draft, [g.code]: e.target.value }); setLinkMsg({ ...linkMsg, [g.code]: "" }); }} />
+                <button className="btn small" disabled={(draft[g.code] ?? "") === (links[g.code] ?? "")} onClick={() => saveLink(g.code)}>
+                  <Icon name="check" size={16} />{t("save")}</button>
+              </div>
+              {linkMsg[g.code] && <p className={linkMsg[g.code] === t("saved") ? "hint" : "error"} role="status">{linkMsg[g.code]}</p>}
             </li>
           );
         })}
