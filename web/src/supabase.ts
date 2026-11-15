@@ -53,7 +53,7 @@ export interface Message {
   thread_id: number;
   sender: string;
   sender_name?: string | null;      // staff writer and role, set by the server (0030)
-  sender_role?: "advisor" | "coordinator" | "attendance" | "admin" | null;
+  sender_role?: "advisor" | "coordinator" | "attendance" | "section" | "admin" | null;
   body: string;
   created_at: string;
 }

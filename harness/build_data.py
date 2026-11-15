@@ -342,6 +342,33 @@ def cross_checks(data):
     return problems
 
 
+def apply_departed(data):
+    """Staff in aliases.json "departed" left the faculty (owner): they stay known so the source PDFs parse, but no output
+    carries them. Group seats go to the named replacement; their lab sessions lose the TA; summary rows are dropped.
+    Runs after cross_checks, which compare the sources with each other."""
+    gone = json.load(open(ALIASES, encoding="utf-8")).get("departed", {})
+    if not gone:
+        return []
+    for g in data["groups"]:
+        adv = [gone[n]["replaced_by"] if n in gone else n for n in g["advisors"]]
+        g["advisors"] = list(dict.fromkeys(adv))
+    advisor_group = {n: g["code"] for g in data["groups"] for n in g["advisors"]}
+    data["staff"] = [dict(s, is_advisor=s["name"] in advisor_group, group=advisor_group.get(s["name"]))
+                     for s in data["staff"] if s["name"] not in gone]
+    d = data["duties"]
+    for n in gone:
+        d["reports"].pop(n, None)
+    for s in d["sessions"]:
+        if s["ta"] in gone:
+            s["ta"], s["title"] = None, None
+    for k in ("workload", "attendance", "adjunct_workload"):
+        for n in gone:
+            d["summary"][k].pop(n, None)
+    d["summary"]["coordinators"] = {c: (gone[v]["replaced_by"] if isinstance(v, str) and v in gone else v)
+                                    for c, v in d["summary"]["coordinators"].items()}
+    return sorted(gone)
+
+
 def write(data):
     os.makedirs(OUT, exist_ok=True)
     for k in ("students", "groups", "staff", "duties"):
@@ -371,6 +398,9 @@ def write(data):
 def main():
     data = build()
     problems = cross_checks(data)
+    dropped = apply_departed(data)
+    if dropped:
+        print("departed (dropped from every output):", ", ".join(dropped))
     write(data)
     for p in problems:
         print("CHECK:", p)

@@ -1,10 +1,36 @@
 {
  "_note": "Canonical = spelling in the advising-groups PDF. Spacing/case differences match automatically; list real spelling differences here. Unknown spelling stops build_data.py.",
- "canonical": ["Abdelaziz Farrag", "Abdelrahman Abo Elelaa", "Abdelrahman El Bahrawy", "Asmaa Fawzy", "Awatef Sabry",
-  "Aya Mostafa", "Basmala Elkaref", "Esraa Rizk", "Hana El Sherif", "Hend Diaa", "Khaled El Khamisy", "Kholoud Rakha",
-  "Maha Mansour", "Menna Mohamed", "Merna Aboelnour", "Merna Othman", "Merna Tayel", "Mervat Magdy", "Mohamed Salah",
-  "Mona Othman", "Naira Ahmed", "Norhan Alaa", "Omar El Saadany", "Raneem Adel", "Rifat Ibrahim", "Sahar Salem",
-  "Salma Yousef", "Somaya Belal", "Tarek Alaa"],
+ "canonical": [
+  "Abdelaziz Farrag",
+  "Abdelrahman Abo Elelaa",
+  "Abdelrahman El Bahrawy",
+  "Asmaa Fawzy",
+  "Awatef Sabry",
+  "Aya Mostafa",
+  "Basmala Elkaref",
+  "Esraa Rizk",
+  "Hana El Sherif",
+  "Hend Diaa",
+  "Khaled El Khamisy",
+  "Kholoud Rakha",
+  "Maha Mansour",
+  "Menna Mohamed",
+  "Merna Aboelnour",
+  "Merna Othman",
+  "Merna Tayel",
+  "Mervat Magdy",
+  "Mohamed Salah",
+  "Mona Othman",
+  "Naira Ahmed",
+  "Norhan Alaa",
+  "Omar El Saadany",
+  "Raneem Adel",
+  "Rifat Ibrahim",
+  "Sahar Salem",
+  "Salma Yousef",
+  "Somaya Belal",
+  "Tarek Alaa"
+ ],
  "aliases": {
   "Abdelrahman Aboelela": "Abdelrahman Abo Elelaa",
   "Hend Diaa Eldin": "Hend Diaa",
@@ -16,7 +42,24 @@
   "Salma Youssef": "Salma Yousef"
  },
  "context_aliases": [
-  {"name": "Abdelaziz", "title": "Assistant Lecturer", "course_contains": "Pharmacognosy", "to": "Abdelaziz Farrag"},
-  {"name": "Abdelrahman", "title": "Teaching Assistant", "course_contains": "Pharmacognosy", "to": "Abdelrahman Abo Elelaa"}
- ]
+  {
+   "name": "Abdelaziz",
+   "title": "Assistant Lecturer",
+   "course_contains": "Pharmacognosy",
+   "to": "Abdelaziz Farrag"
+  },
+  {
+   "name": "Abdelrahman",
+   "title": "Teaching Assistant",
+   "course_contains": "Pharmacognosy",
+   "to": "Abdelrahman Abo Elelaa"
+  }
+ ],
+ "departed": {
+  "Awatef Sabry": {
+   "replaced_by": "Abdelrahman El Bahrawy",
+   "since": "2026-11-14",
+   "note": "left the faculty (owner); kept in canonical only so the source PDFs still parse; build_data.py drops her from every output"
+  }
+ }
 }

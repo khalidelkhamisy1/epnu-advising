@@ -134,6 +134,7 @@ def probes(url, key, acc):
     out += probes_step25(url, key, acc, t, q)
     out += probes_step26(url, key, acc, t, q)
     out += probes_step27(url, key, acc, t, q)
+    out += probes_step28(url, key, acc, t, q)
     out += probes_overdue_clock(url, key, acc, t, q)
     return out
 
@@ -228,6 +229,43 @@ def probes_overdue_clock(url, key, acc, t, q):
     return out
 
 
+def probes_step28(url, key, acc, t, q):
+    """0038: a lecture absence goes to the lecture attendance coordinator, a section / lab absence to the course's section
+    coordinator instead (fallback: lecture route when the course has none). Dev: Test Course -> attendance Test Advisor A,
+    section Test Advisor A2; Test Course 2 -> attendance Test Advisor A, no section coordinator."""
+    out = []
+    sb = acc["student_b"]["login"]
+    rpc = lambda body: call(url, key, "POST", "/rest/v1/rpc/start_absence", t["student_b"], body)  # noqa: E731
+    ids = [r["id"] for r in q("student_b", "courses?select=id&cohort=eq.Test&name=in.(Test%20Course,Test%20Course%202)")]
+    if len(ids) != 2:
+        return [("dev has two Test courses for step-28 probes", False)]
+    call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
+    call(url, key, "POST", "/rest/v1/rpc/set_my_courses", t["student_b"], {"p_course_ids": ids})
+    who = lambda tid: sorted((r["staff_name"], r["via"]) for r in q("admin", f"thread_staff?select=staff_name,via&thread_id=eq.{tid}"))  # noqa: E731
+    try:
+        c1, t1 = rpc({"p_items": [{"course": "Test Course", "type": "section", "week": 3}], "p_body": "rls_test 28 section"})
+        c2, t2 = rpc({"p_items": [{"course": "Test Course", "type": "lecture", "week": 4}, {"course": "Test Course", "type": "lab", "week": 4}], "p_body": "rls_test 28 both"})
+        c3, t3 = rpc({"p_items": [{"course": "Test Course 2", "type": "lab", "week": 2}], "p_body": "rls_test 28 fallback"})
+        c4, t4 = rpc({"p_items": [{"course": "Test Course", "type": "lecture", "week": 5}], "p_body": "rls_test 28 lecture"})
+        out.append(("step-28 setup: four absences sent", c1 == c2 == c3 == c4 == 200))
+        if c1 == c2 == c3 == c4 == 200:
+            out.append(("a section absence goes to the section coordinator, not the lecture one", who(t1) == [("Test Advisor A2", "section")]))
+            out.append(("lecture + lab in one course reaches both coordinators", who(t2) == [("Test Advisor A", "attendance"), ("Test Advisor A2", "section")]))
+            out.append(("a lab absence with no section coordinator falls back to the lecture route", who(t3) == [("Test Advisor A", "attendance")]))
+            out.append(("a lecture absence stays with the lecture attendance coordinator", who(t4) == [("Test Advisor A", "attendance")]))
+            out.append(("the lecture coordinator does not see a section-only absence", q("advisor_a", f"threads?select=id&id=eq.{t1}") == []))
+            out.append(("the section coordinator sees and answers it", len(q("advisor_a2", f"threads?select=id&id=eq.{t1}")) == 1
+                        and call(url, key, "POST", "/rest/v1/messages", t["advisor_a2"], {"thread_id": t1, "body": "section reply"})[0] in (200, 201)))
+            out.append(("the student sees the section coordinator's role", q("student_b", f"messages?select=sender_role&thread_id=eq.{t1}&sender_role=not.is.null") == [{"sender_role": "section"}]))
+        out.append(("staff read only their own section duties", q("advisor_a2", "duty_sections?select=course") == [{"course": "Test Course"}]
+                    and q("advisor_a", "duty_sections?select=course") == [] and q("student_b", "duty_sections?select=course") == []))
+        out.append(("only the admin writes section duties", call(url, key, "POST", "/rest/v1/duty_sections", t["advisor_a2"],
+                    {"course": "Test Course 2", "staff_name": "Test Advisor A2"})[0] >= 400 and q("admin", "duty_sections?select=course&course=eq.Test%20Course%202") == []))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
+    return out
+
+
 def probes_step27(url, key, acc, t, q):
     """0033: an absence / exam excuse in two courses becomes two conversations, each reaching only its course's coordinator."""
     out = []
@@ -250,9 +288,10 @@ def probes_step27(url, key, acc, t, q):
                         sorted(r["week"] for r in q("student_b", f"absence_items?select=week&thread_id=eq.{a['id']}")) == [2, 3]
                         and q("student_b", f"absence_items?select=course&thread_id=eq.{b['id']}") == [{"course": "Test Course 2"}]))
             # on dev Test Advisor A takes attendance in both test courses: one coordinator row per conversation
-            out.append(("each conversation reaches its own course's attendance coordinator",
+            # 0038: Test Course has a section row -> its section coordinator (Test Advisor A2) joins that conversation only
+            out.append(("each conversation reaches its own course's coordinators",
                         [len(q("advisor_a", f"thread_staff?select=via&thread_id=eq.{x['id']}")) for x in th] == [1, 1]
-                        and q("advisor_a2", f"threads?select=id&id=in.({a['id']},{b['id']})") == []))
+                        and [r["id"] for r in q("advisor_a2", f"threads?select=id&id=in.({a['id']},{b['id']})")] == [a["id"]]))
             out.append(("every conversation carries the student's message",
                         all(len(q("student_b", f"messages?select=id&thread_id=eq.{x['id']}")) == 1 for x in th)))
         c, _ = rpc("start_exam_excuse", {"p_items": [{"course": "Test Course", "exam_type": "midterm", "exam_date": __import__("datetime").date.today().isoformat()},

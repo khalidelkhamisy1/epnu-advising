@@ -1,7 +1,7 @@
 """Add one advisor login on LIVE and update private/advisor_passwords.xlsx (owner, 2026-11-14).
 The secret key is read from SUPABASE_SECRET_KEY or typed at a hidden prompt; the password is generated here and goes
 only into the sheet. Nothing secret is printed. Also drops sheet rows for staff who left (--drop "Name").
-Usage:  python harness/add_advisor.py "Abdelrahman El Bahrawy" --drop "Awatef Sabry"
+Usage:  python harness/add_advisor.py "<New Advisor Name>" --drop "<Departed Name>"
 """
 import argparse, getpass, os, sys
 sys.path.insert(0, os.path.dirname(__file__))

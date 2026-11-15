@@ -151,7 +151,7 @@ export default function ThreadPage() {
       : new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", timeZone: TZ });
   };
   // 0030: every staff message says who wrote it and in which role; student messages say "student" to staff
-  const ROLE: Record<string, Key> = { advisor: "roleAdvisor", coordinator: "roleCoordinator", attendance: "roleAttendance", admin: "roleAdmin" };
+  const ROLE: Record<string, Key> = { advisor: "roleAdvisor", coordinator: "roleCoordinator", attendance: "roleAttendance", section: "roleSection", admin: "roleAdmin" };
   const who = (m: Message) => m.sender_role
     ? <>{m.sender_name && <bdi dir="ltr">{m.sender_name}</bdi>}<span className="bubble-role">{t(ROLE[m.sender_role])}</span></>
     : t("student");
