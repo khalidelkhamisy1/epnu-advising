@@ -194,8 +194,37 @@ def probes_overdue_clock(url, key, acc, t, q):
         c, _ = patch("advisor_a", tid, {"status": "open"})
         r = row(tid)
         out.append(("the advisor reopens; the clock restarts", c == 200 and r.get("status") == "open" and bool(r.get("waiting_since"))))
+        # 0037: deleting a message is not a reply - a reopened request whose last message is staff stays open
+        msg("advisor_a", tid, "second reply")
+        patch("advisor_a", tid, {"status": "closed"}); patch("advisor_a", tid, {"status": "open"})
+        before = row(tid)
+        olds = q("admin", f"messages?select=id&thread_id=eq.{tid}&order=id")
+        dc, gone = call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{olds[0]['id']}&select=id", t["admin"]) if olds else (0, [])
+        out.append(("deleting an old message keeps a reopened request open with its clock (0037)",
+                    dc == 200 and gone == [{"id": olds[0]["id"]}] and before.get("status") == "open"
+                    and bool(before.get("waiting_since")) and row(tid) == before))
+        # an answered request stays answered when an older student message is deleted
+        msg("advisor_a", tid, "third reply")
+        olds = q("admin", f"messages?select=id&thread_id=eq.{tid}&order=id")
+        if olds:
+            call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{olds[0]['id']}", t["admin"])
+        out.append(("deleting an older message keeps an answered request answered", row(tid) == {"status": "answered", "waiting_since": None}))
     finally:
         call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
+    # 0037: deleting the student message that started the clock moves it to the next student message
+    c, t2 = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test clock 2", "p_body": "question"})
+    if c != 200:
+        return out + [("start a second thread for the clock-move probe", False)]
+    try:
+        msg("student_a", t2, "any news?")
+        ms = q("admin", f"messages?select=id,created_at&thread_id=eq.{t2}&order=id")
+        dc, _ = call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{ms[0]['id']}&select=id", t["admin"]) if len(ms) == 2 else (0, None)
+        r2 = row(t2)
+        out.append(("deleting the message that started the clock moves it to the next student message (0037)",
+                    dc == 200 and r2.get("status") == "open" and len(ms) == 2
+                    and r2.get("waiting_since", "")[:19] == ms[1]["created_at"][:19]))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{t2}", t["admin"])
     return out
 
 

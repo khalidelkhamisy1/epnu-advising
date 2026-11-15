@@ -161,3 +161,6 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     (93 open threads, all with a clock); production deploy of 46aa58c READY. Verifier (Code Reviewer): ACCEPT.
     Watch (inherited from 0017, minor): reopen a closed thread whose last message is staff, then delete a message ->
     untouch sets "answered" and clears the clock without a new reply.
+    2026-11-16: fixed by 0037 (deleting a message never moves open -> answered; the clock moves only when the message
+    that started it is deleted). rls_test 295/295 on dev (3 new probes, delete status checked); gate PASS; verifier
+    ACCEPT; 0037 applied to LIVE.
