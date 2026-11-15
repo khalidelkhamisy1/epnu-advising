@@ -9,7 +9,7 @@ Config (never committed):
 Output: one line per probe, PASS/FAIL; exit 1 on any FAIL. Prints IDs only - never names, national IDs or phones.
 Usage: python harness/rls_test.py   |   python harness/rls_test.py --selftest
 """
-import json, os, sys, urllib.error, urllib.parse, urllib.request
+import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -36,12 +36,17 @@ def call(url, key, method="GET", path="", token=None, body=None, headers=None):
     req.add_header("Content-Type", "application/json")
     req.add_header("Prefer", "return=representation")
     req.add_header("Authorization", f"Bearer {token or key}")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            raw = r.read().decode() or "null"
-            return r.status, json.loads(raw)
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode()[:200]
+    for attempt in range(3):          # a dropped connection (unstable network) is retried; HTTP answers are not
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                raw = r.read().decode() or "null"
+                return r.status, json.loads(raw)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()[:200]
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt == 2:
+                raise
+            time.sleep(2 * (attempt + 1))
 
 
 def sign_in(url, key, acc):
@@ -129,6 +134,7 @@ def probes(url, key, acc):
     out += probes_step25(url, key, acc, t, q)
     out += probes_step26(url, key, acc, t, q)
     out += probes_step27(url, key, acc, t, q)
+    out += probes_overdue_clock(url, key, acc, t, q)
     return out
 
 
@@ -151,6 +157,45 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_overdue_clock(url, key, acc, t, q):
+    """Step 17 (0035 + 0036): the overdue clock (waiting_since) starts when the student starts waiting; a student
+    follow-up does not restart it, a staff reply clears it, deleting that reply brings the first waiting time back,
+    closing clears it and reopening restarts it; nobody writes it; staff cannot set "answered" without a reply."""
+    out = []
+    msg = lambda who, tid, b: call(url, key, "POST", "/rest/v1/messages?select=id", t[who], {"thread_id": tid, "body": b})  # noqa: E731
+    patch = lambda who, tid, body: call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}&select=id", t[who], body)  # noqa: E731
+    row = lambda tid: (q("admin", f"threads?select=status,waiting_since&id=eq.{tid}") or [{}])[0]  # noqa: E731
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test clock", "p_body": "question"})
+    if c != 200:
+        return [("start a thread for the overdue-clock probes", False)]
+    try:
+        first = row(tid).get("waiting_since")
+        out.append(("a new request starts the waiting clock", bool(first)))
+        msg("student_a", tid, "any news?")
+        out.append(("a student follow-up does not restart the clock", row(tid).get("waiting_since") == first))
+        c, _ = patch("advisor_a", tid, {"status": "answered"})
+        out.append(("staff cannot mark a request answered without a reply (0036)",
+                    c >= 400 and row(tid) == {"status": "open", "waiting_since": first}))
+        for who in ("student_a", "advisor_a", "admin"):
+            patch(who, tid, {"waiting_since": "2000-01-01T00:00:00Z"})
+        out.append(("nobody writes the clock directly (student, advisor, admin)", row(tid).get("waiting_since") == first))
+        c, m = msg("advisor_a", tid, "reply")
+        out.append(("a staff reply clears the clock", row(tid) == {"status": "answered", "waiting_since": None}))
+        if isinstance(m, list) and m:
+            call(url, key, "DELETE", f"/rest/v1/messages?id=eq.{m[0]['id']}", t["advisor_a"])
+            out.append(("deleting the reply brings back the first waiting time", row(tid) == {"status": "open", "waiting_since": first}))
+        else:
+            out.append(("deleting the reply brings back the first waiting time (reply was not created)", False))
+        patch("advisor_a", tid, {"status": "closed"})
+        out.append(("closing clears the clock", row(tid) == {"status": "closed", "waiting_since": None}))
+        c, _ = patch("advisor_a", tid, {"status": "open"})
+        r = row(tid)
+        out.append(("the advisor reopens; the clock restarts", c == 200 and r.get("status") == "open" and bool(r.get("waiting_since"))))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
     return out
 
 

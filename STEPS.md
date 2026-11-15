@@ -141,3 +141,18 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** applying 0020 to live; deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** DONE 2026-11-13. Verifier ACCEPT. 0020 on dev, then live (backfilled 4 live requests). request_log is never purged and holds no message text.
+
+- [ ] **17. Verifier follow-ups S1 + S2 from step 15** (owner, 2026-11-14)
+  - **Deliverable:** S1: the overdue clock is `threads.waiting_since` (0035), set when the student starts waiting, kept on student follow-ups, cleared on a staff reply or close, recomputed when a reply is deleted; inbox badge, overdue filter, nav count, admin stats and reminders use it. S2: the statistics range and the semester report use Cairo days (Cairo midnight edges, Cairo dates in the CSV)
+  - **Non-goals:** changing the 48 h / 72 h limits, the 30-day cleanup, unread marks or sort order (they keep `updated_at`)
+  - **Acceptance:** 0035 + 0036 on dev first; `rls_test.py` passes with `probes_overdue_clock` (follow-up keeps the clock, reply clears it, deleted reply restores it, nobody writes it); build passes; gate 0; verifier ACCEPT
+  - **Needs approval:** applying 0035 to dev and live (live before the web push to `master`); push; deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** 2026-11-14: code written, build PASS. Cloud session has no `private/`, so rls_test could not run here.
+    Verifier REJECT (no dev / rls_test evidence; code judged correct). Fixed its findings in 0036 + web: staff can no
+    longer set a status directly except close / reopen (an unanswered request could be marked "answered" with no reply);
+    `untouch_thread` search_path ends with pg_temp; probes renamed `probes_overdue_clock`, a skipped probe now fails,
+    close / reopen / staff-"answered" probes added; Cairo day start is exact on summer-time change days; the overdue
+    filter falls back to `updated_at` until 0035 is live (`overdueColumn`, `web/src/supabase.ts`). Apply 0035 then 0036.
+    2026-11-15: 0035 + 0036 applied to dev by the owner (SQL editor); checked: column, both triggers, untouch_thread
+    search_path, no open thread without a clock. Next: rls_test on dev from the owner's machine, then verifier, then live.

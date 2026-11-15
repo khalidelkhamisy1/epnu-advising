@@ -30,8 +30,22 @@ function semesterStart(d = new Date()) {
   if (m === 1) return `${y - 1}-09-01`;
   return `${y}-02-01`;
 }
-const today = () => new Date().toISOString().slice(0, 10);
+// Days are Cairo days (verifier S2): the range starts and ends at Cairo midnight, not UTC midnight, and the report
+// shows Cairo dates, so a request sent at 1 a.m. Cairo time counts on its own day. Summer time follows Intl.
+const cairoDay = (d: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(d));
+const today = () => cairoDay(new Date());
 const nextDay = (d: string) => new Date(new Date(d + "T00:00:00Z").getTime() + 864e5).toISOString().slice(0, 10);
+const cairoOffset = (at: Date) =>      // hours ahead of UTC in Cairo at that instant (2 or 3)
+  (Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23" }).format(at)) - at.getUTCHours() + 24) % 24;
+/** First instant of Cairo day d (YYYY-MM-DD), as UTC ISO. On a summer-time change day the day does not start at a
+ *  plain 00:00 (spring: 00:00 is skipped; autumn: 23:00-24:00 of the day before repeats), so try the offsets of the
+ *  day before and of the day itself and keep the earliest instant that already falls on day d in Cairo. */
+function cairoStart(d: string) {
+  const noon = Date.parse(d + "T12:00:00Z");
+  const offs = new Set([cairoOffset(new Date(noon - 864e5)), cairoOffset(new Date(noon))]);
+  const starts = [...offs].map((o) => Date.parse(d + "T00:00:00Z") - o * 3600e3).filter((x) => cairoDay(new Date(x)) === d);
+  return new Date(Math.min(...starts)).toISOString();
+}
 
 function Bars({ rows, unit }: { rows: { label: string; n: number; extra?: string }[]; unit: string }) {
   const max = Math.max(1, ...rows.map((r) => r.n));
@@ -66,7 +80,7 @@ export default function AdminStats() {
 
   async function load() {
     setState("loading");
-    const { data, error } = await supabase.rpc("admin_stats", { p_from: from, p_to: nextDay(to) });
+    const { data, error } = await supabase.rpc("admin_stats", { p_from: cairoStart(from), p_to: cairoStart(nextDay(to)) });
     if (error || !data) return setState("error");
     setSt(data as Stats);
     setState("ok");
@@ -83,7 +97,7 @@ export default function AdminStats() {
       const rows: LogRow[] = [];
       for (let off = 0; ; off += 1000) {
         const { data, error } = await supabase.from("request_log").select("*")
-          .gte("created_at", from).lt("created_at", nextDay(to)).order("created_at").range(off, off + 999);
+          .gte("created_at", cairoStart(from)).lt("created_at", cairoStart(nextDay(to))).order("created_at").range(off, off + 999);
         if (error) throw error;
         rows.push(...((data as LogRow[]) ?? []));
         if (!data || data.length < 1000) break;
@@ -108,9 +122,9 @@ export default function AdminStats() {
       lines.push(["Request", "Date", "Student ID", "Name", "Group", "Type", "Courses", "First reply", "Hours to first reply", "Replied by", "All who replied", "Closed", "Closed by"].join(","));
       for (const r of rows) {
         const h = r.first_reply_at ? ((new Date(r.first_reply_at).getTime() - new Date(r.created_at).getTime()) / 3600e3).toFixed(1) : "";
-        lines.push([r.thread_id, r.created_at.slice(0, 10), r.student_id, names.get(r.student_id) ?? "", r.group_code ?? "",
-          kindName(r.kind), r.courses.join(" | "), r.first_reply_at?.slice(0, 10) ?? "", h, r.first_reply_by ?? "",
-          (r.repliers ?? []).join(" | "), r.closed_at?.slice(0, 10) ?? "", r.closed_by ?? ""].map(cell).join(","));
+        lines.push([r.thread_id, cairoDay(r.created_at), r.student_id, names.get(r.student_id) ?? "", r.group_code ?? "",
+          kindName(r.kind), r.courses.join(" | "), (r.first_reply_at ? cairoDay(r.first_reply_at) : ""), h, r.first_reply_by ?? "",
+          (r.repliers ?? []).join(" | "), (r.closed_at ? cairoDay(r.closed_at) : ""), r.closed_by ?? ""].map(cell).join(","));
       }
       if (!rows.length) setNote(t("statsEmpty"));
       const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });

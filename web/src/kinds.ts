@@ -29,8 +29,9 @@ export const isCourseKind = (k?: string | null): k is CourseKind =>
 
 export const kindOf = (k?: string | null) => KINDS.find((x) => x.k === k) ?? KINDS[KINDS.length - 1];
 
-/** A request still waiting for a staff reply after this long is overdue (owner, 2026-11-13). */
+/** A request still waiting for a staff reply after this long is overdue (owner, 2026-11-13). The clock is
+ *  threads.waiting_since (0035): a student follow-up does not restart it. */
 export const OVERDUE_HOURS = 48;
 export const ESCALATE_HOURS = 72;
-export const isOverdue = (status: string, updatedAt: string, hours = OVERDUE_HOURS) =>
-  status === "open" && Date.now() - new Date(updatedAt).getTime() > hours * 3600e3;
+export const isOverdue = (th: { status: string; waiting_since?: string | null; updated_at: string }, hours = OVERDUE_HOURS) =>
+  th.status === "open" && Date.now() - new Date(th.waiting_since ?? th.updated_at).getTime() > hours * 3600e3;
