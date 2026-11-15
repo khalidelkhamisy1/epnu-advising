@@ -2,7 +2,7 @@
 
 - [Budget](budget-free-tiers.md) — free tiers only
 - [Agents](agents-allowed.md) — allowed, named before use
-- [Login](login-scheme.md) — ID + national ID, keep-or-change; advisor password sheet; one admin
+- [Login](login-scheme.md) — ID + national ID, keep-or-change (reset too: owner accepts, 2026-11-15); advisor password sheet; one admin
 - [Left students](left-students.md) — no group = left, skip; missing data = inactive
 - [Advisors](advisors-only-advising.md) — all 28 get accounts
 - [Language](site-language.md) — AR/EN toggle
