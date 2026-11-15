@@ -154,3 +154,5 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     `untouch_thread` search_path ends with pg_temp; probes renamed `probes_overdue_clock`, a skipped probe now fails,
     close / reopen / staff-"answered" probes added; Cairo day start is exact on summer-time change days; the overdue
     filter falls back to `updated_at` until 0035 is live (`overdueColumn`, `web/src/supabase.ts`). Apply 0035 then 0036.
+    2026-11-15: 0035 + 0036 applied to dev by the owner (SQL editor); checked: column, both triggers, untouch_thread
+    search_path, no open thread without a clock. Next: rls_test on dev from the owner's machine, then verifier, then live.
