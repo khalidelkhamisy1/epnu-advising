@@ -172,3 +172,6 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** applying 0037 to dev and live; creating the dean login on live (owner gives the name; the password goes only to the private sheet); deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** owner decisions 2026-11-16: whole conversation except psychological support; retention unchanged; login named after the dean; extras: ranking by reply speed, office hours per staff, printable weekly report, top courses.
+    2026-11-16: 0037 applied to dev (MCP) and checked: role check has dean, 6 functions and 2 read policies present, admin_stats
+    accepts dean; as the dev admin the functions return data (overview, 4 staff rows, stats, staff threads); as an advisor
+    request_log and student_private read 0 rows. Next: dev test dean (add_dean.py --dev) + rls_test on the owner's machine.
