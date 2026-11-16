@@ -1,4 +1,4 @@
--- 0037 (owner, 2026-11-16): step 18 - a read-only "dean" role and the dean dashboard (the admin sees it too).
+-- 0041 (owner, 2026-11-16): step 18 (written as 0037 on its branch; renumbered after master's 0037-0040) - a read-only "dean" role and the dean dashboard (the admin sees it too).
 -- The dean matches no existing policy (every policy checks student / advisor / admin), so by default he reads nothing.
 -- What he may read is granted here, and only that:
 --   * request_log (counts, no message text) and the student list (id, name, cohort, group; national ID and phone live

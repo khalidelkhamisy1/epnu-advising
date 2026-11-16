@@ -168,18 +168,18 @@ verifier (`VERIFIER.md`) answers ACCEPT.
 - [ ] **18. Dean dashboard (read-only) + the same pages for the admin** (owner, 2026-11-16)
   - **Deliverable:** a new role `dean` (one login, made with `harness/add_dean.py`) that only reads: students (accounts, signed in at least once, active in the last 7 days, per cohort and group), staff (count, advisors, groups), per-staff work (groups, students, requests received, first replies, average first reply, % answered within 48 h, open / overdue now, office-hour slots and bookings, last reply, last sign-in) ranked by reply speed with a colour, a staff page with that staff member's conversations (whole conversation, never psychological support) and a read-only conversation view, the existing statistics + semester report, top courses, and a printable weekly report (browser print → PDF). The admin gets the same pages as a "Dean dashboard" tab and at the same routes.
   - **Non-goals:** any write for the dean (no messages, no closing, no edits); national ID or phone anywhere; keeping replies longer than today (owner, 2026-11-16: retention unchanged); notifications for the dean; psychological-support conversations or their per-student counts.
-  - **Acceptance:** 0037 + 0038 on dev first; `rls_test.py` passes with new probes (dean reads only through the dean_* functions and admin_stats, with no direct read on request_log / students (0038); dean cannot read student_private, threads, messages directly, cannot send, close or write anything; the thread function refuses a support conversation; advisors and students get "dean or admin only" from every dean function); build passes; gate 0; verifier ACCEPT
-  - **Needs approval:** applying 0037 and 0038 to dev and live (live order: 0035, 0036, 0037, 0038 - 0037 reads waiting_since from 0035); creating the dean login on live (owner gives the name; the password goes only to the private sheet); deploy
+  - **Acceptance:** 0041 + 0042 on dev first; `rls_test.py` passes with new probes (dean reads only through the dean_* functions and admin_stats, with no direct read on request_log / students (0038); dean cannot read student_private, threads, messages directly, cannot send, close or write anything; the thread function refuses a support conversation; advisors and students get "dean or admin only" from every dean function); build passes; gate 0; verifier ACCEPT
+  - **Needs approval:** applying 0041 and 0042 to dev and live (after master's 0035-0040; 0041 reads waiting_since from 0035); creating the dean login on live (owner gives the name; the password goes only to the private sheet); deploy
   - **If blocked:** stop, write what was tried in Notes, do not guess
   - **Notes:** owner decisions 2026-11-16: whole conversation except psychological support; retention unchanged; login named after the dean; extras: ranking by reply speed, office hours per staff, printable weekly report, top courses.
-    2026-11-16: 0037 applied to dev (MCP) and checked: role check has dean, 6 functions and 2 read policies present, admin_stats
+    2026-11-16: 0037 (now 0041) applied to dev (MCP) and checked: role check has dean, 6 functions and 2 read policies present, admin_stats
     accepts dean; as the dev admin the functions return data (overview, 4 staff rows, stats, staff threads); as an advisor
     request_log and student_private read 0 rows. Next: dev test dean (add_dean.py --dev) + rls_test on the owner's machine.
     Verifier REJECT (2026-11-16): F1 the dean could read request_log directly, incl. support rows with student ids (and names
-    via students), e.g. in the semester-report CSV. Fixed in 0038: both direct dean policies dropped; the report comes from
+    via students), e.g. in the semester-report CSV. Fixed in 0038 (now 0042): both direct dean policies dropped; the report comes from
     dean_report_rows() which never returns support (owner: keep the report for the dean). Also: probes tightened (non-vacuous
     reads, threads checked after creation, write probes for announcements / office hours / flags / templates, support row
     absent from the dean's report), "Duties" and notification tips hidden for the dean, staff name not decoded twice, back
-    button returns to the previous page (admin tab). F4: live order written in 0038 and here.
-    2026-11-16: 0038 applied to dev and checked: both dean policies gone; dean_report_rows returns 1236 rows with 0 support
+    button returns to the previous page (admin tab). F4: live order written in 0042 and here.
+    2026-11-16: 0038 (now 0042) applied to dev and checked: both dean policies gone; dean_report_rows returns 1236 rows with 0 support
     rows, while the admin's request_log still has its 81 support rows.

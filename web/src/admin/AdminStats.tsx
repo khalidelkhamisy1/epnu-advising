@@ -75,7 +75,7 @@ export default function AdminStats() {
     try {
       const rows: LogRow[] = [];
       const names = new Map<string, string>();
-      if (dean) {        // 0038: the dean gets the rows from a function that never returns psychological-support requests
+      if (dean) {        // 0042: the dean gets the rows from a function that never returns psychological-support requests
         const { data, error } = await supabase.rpc("dean_report_rows", { p_from: cairoStart(from), p_to: cairoStart(nextDay(to)) });
         if (error) throw error;
         for (const r of (data as (LogRow & { name: string | null })[]) ?? []) { rows.push(r); names.set(r.student_id, r.name ?? ""); }

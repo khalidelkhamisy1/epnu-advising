@@ -1,11 +1,11 @@
--- 0038 (owner, 2026-11-16): step 18 verifier REJECT F1. The dean could read request_log directly (0037), and its
+-- 0042 (owner, 2026-11-16): step 18 verifier REJECT F1. The dean could read request_log directly (0041), and its
 -- psychological-support rows carry the student id; with the student list that named every student who asked for
 -- support (e.g. in the semester-report CSV). Now:
---   * the dean has NO direct read on request_log or students (both policies from 0037 are dropped); his pages use only
+--   * the dean has NO direct read on request_log or students (both policies from 0041 are dropped); his pages use only
 --     the dean_* functions, which leave support out,
 --   * the semester report reaches him through dean_report_rows(), which never returns a support request.
 -- The admin keeps his own reads (request_log_admin_read, students_admin) unchanged.
--- ORDER ON LIVE: 0035, then 0036, then 0037, then this file (0037 reads threads.waiting_since from 0035).
+-- ORDER ON LIVE: after 0035-0040 (already live), 0041, then this file (0041 reads threads.waiting_since from 0035).
 -- No new table. Safe to run twice.
 
 drop policy if exists request_log_dean_read on public.request_log;

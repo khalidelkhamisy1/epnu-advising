@@ -163,7 +163,7 @@ def probes_step17(url, key, t, q):
 
 
 def probes_dean(url, key, acc, t, q):
-    """Step 18 (0037 + 0038): the dean reads only through the dean_* functions and admin_stats; he reads no table of
+    """Step 18 (0041 + 0042): the dean reads only through the dean_* functions and admin_stats; he reads no table of
     students, requests, threads or messages directly, writes nothing, and never sees a psychological-support request
     (not the conversation, not its row in the report). Nobody but dean and admin can call the dean functions."""
     if "dean" not in t:
@@ -179,9 +179,9 @@ def probes_dean(url, key, acc, t, q):
     out.append(("dean reads the per-staff table", c == 200 and isinstance(st, list) and any(r.get("staff") == "Test Advisor A" for r in st)))
     out.append(("dean reads the statistics", rpc("dean", "admin_stats", rng)[0] == 200))
     # the admin really has rows here, so an empty answer for the dean means "refused", not "nothing there"
-    out.append(("dean has no direct read on request_log (0038)", len(q("admin", "request_log?select=thread_id&limit=1")) == 1
+    out.append(("dean has no direct read on request_log (0042)", len(q("admin", "request_log?select=thread_id&limit=1")) == 1
                 and q("dean", "request_log?select=thread_id") == []))
-    out.append(("dean has no direct read on the student list (0038)", len(q("admin", "students?select=id&limit=1")) == 1
+    out.append(("dean has no direct read on the student list (0042)", len(q("admin", "students?select=id&limit=1")) == 1
                 and q("dean", "students?select=id") == []))
     out.append(("dean cannot read national ID / phone", len(q("admin", "student_private?select=student_id&limit=1")) == 1
                 and q("dean", "student_private?select=student_id") == []))

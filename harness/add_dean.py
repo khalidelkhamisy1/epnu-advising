@@ -1,4 +1,4 @@
-"""Create the dean's read-only login (step 18, 0037). Run on the owner's computer only.
+"""Create the dean's read-only login (step 18, 0041). Run on the owner's computer only.
 The secret key is read from SUPABASE_SECRET_KEY or typed at a hidden prompt; the password is generated here.
   Live:  python harness/add_dean.py --login dean.<name>          -> password only in private/advisor_passwords.xlsx
   Dev:   python harness/add_dean.py --login test.dean --dev      -> account in private/test_accounts.json as "dean"

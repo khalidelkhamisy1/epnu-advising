@@ -1,4 +1,4 @@
-// Step 18 (0037): data for the dean dashboard. Every number comes from a SECURITY DEFINER function that refuses
+// Step 18 (0041): data for the dean dashboard. Every number comes from a SECURITY DEFINER function that refuses
 // anyone who is not dean or admin; the browser never reads threads or messages of other people directly.
 import { supabase } from "../supabase";
 

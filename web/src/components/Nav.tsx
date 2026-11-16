@@ -24,7 +24,7 @@ export default function Nav() {
 
   // badge: unread replies for a student, requests that need a reply for an advisor (own groups only)
   const refresh = useCallback(async () => {
-    if (!profile || profile.role === "dean") return;      // the dean has no inbox (0037)
+    if (!profile || profile.role === "dean") return;      // the dean has no inbox (0041)
     if (student) {
       const list = await myThreads(session?.user.id, 100);
       if (list) setCount(list.filter((x) => x.unread).length);
