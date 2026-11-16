@@ -163,34 +163,50 @@ def probes_step17(url, key, t, q):
 
 
 def probes_dean(url, key, acc, t, q):
-    """Step 18 (0037): the dean reads the dashboard functions, request_log and the student list, and nothing else;
-    he writes nothing; psychological-support conversations never reach him; nobody else can call the dean functions."""
+    """Step 18 (0037 + 0038): the dean reads only through the dean_* functions and admin_stats; he reads no table of
+    students, requests, threads or messages directly, writes nothing, and never sees a psychological-support request
+    (not the conversation, not its row in the report). Nobody but dean and admin can call the dean functions."""
     if "dean" not in t:
-        return [("dev has a dean test account (add \"dean\" to private/test_accounts.json; see private/dev_fixtures.sql)", False)]
+        return [("dev has a dean test account (run: python harness/add_dean.py --login test.dean --dev)", False)]
     out = []
+    sa = acc["student_a"]["login"]
     rpc = lambda who, fn, body=None: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body or {})  # noqa: E731
+    post = lambda who, table, body: call(url, key, "POST", f"/rest/v1/{table}", t.get(who), body)[0]  # noqa: E731
     rng = {"p_from": "2000-01-01T00:00:00Z", "p_to": "2100-01-01T00:00:00Z"}
     c, ov = rpc("dean", "dean_overview")
-    out.append(("dean reads the overview", c == 200 and isinstance(ov, dict) and "students_active" in ov and "signed_in" in ov))
+    out.append(("dean reads the overview", c == 200 and isinstance(ov, dict) and ov.get("students_active", 0) > 0))
     c, st = rpc("dean", "dean_staff", rng)
     out.append(("dean reads the per-staff table", c == 200 and isinstance(st, list) and any(r.get("staff") == "Test Advisor A" for r in st)))
     out.append(("dean reads the statistics", rpc("dean", "admin_stats", rng)[0] == 200))
-    out.append(("dean reads request_log (no message text)", call(url, key, "GET", "/rest/v1/request_log?select=thread_id&limit=1", t["dean"])[0] == 200))
-    out.append(("dean reads the student list", len(q("dean", "students?select=id&limit=5")) > 0))
-    out.append(("dean cannot read national ID / phone", q("dean", "student_private?select=student_id") == []))
-    out.append(("dean reads no threads or messages directly", q("dean", "threads?select=id") == [] and q("dean", "messages?select=id") == []))
-    out.append(("dean reads no advisor notes", q("dean", "student_notes?select=id") == []))
+    # the admin really has rows here, so an empty answer for the dean means "refused", not "nothing there"
+    out.append(("dean has no direct read on request_log (0038)", len(q("admin", "request_log?select=thread_id&limit=1")) == 1
+                and q("dean", "request_log?select=thread_id") == []))
+    out.append(("dean has no direct read on the student list (0038)", len(q("admin", "students?select=id&limit=1")) == 1
+                and q("dean", "students?select=id") == []))
+    out.append(("dean cannot read national ID / phone", len(q("admin", "student_private?select=student_id&limit=1")) == 1
+                and q("dean", "student_private?select=student_id") == []))
     for who in ("student_a", "advisor_a", None):
         out.append((f"{who or 'anon'} cannot call the dean functions",
                     all(rpc(who, fn, body)[0] >= 400 for fn, body in
-                        (("dean_overview", {}), ("dean_staff", rng), ("dean_staff_threads", {"p_staff": "Test Advisor A"}), ("dean_thread", {"p_id": 1})))))
+                        (("dean_overview", {}), ("dean_staff", rng), ("dean_staff_threads", {"p_staff": "Test Advisor A"}),
+                         ("dean_thread", {"p_id": 1}), ("dean_report_rows", rng)))))
     out.append(("students and advisors still cannot read the statistics", rpc("student_a", "admin_stats", rng)[0] >= 400 and rpc("advisor_a", "admin_stats", rng)[0] >= 400))
+    # dean writes nothing (bodies are valid, so a refusal comes from the permissions, not from a bad column)
+    grp = (q("admin", f"students?select=group_code&id=eq.{sa}") or [{}])[0].get("group_code")
+    out.append(("dean cannot post an announcement", post("dean", "announcements", {"group_code": grp, "title": "x", "body": "x"}) >= 400))
+    out.append(("dean cannot add office hours", post("dean", "office_hours", {"staff_name": "Test Advisor A", "starts_at": "2099-01-01T08:00:00Z", "ends_at": "2099-01-01T09:00:00Z"}) >= 400))
+    out.append(("dean cannot flag a student", post("dean", "student_flags", {"student_id": sa, "note": "x"}) >= 400))
+    out.append(("dean cannot save a reply template", post("dean", "reply_templates", {"body": "x"}) >= 400))
     c1, qid = rpc("student_a", "start_thread", {"p_subject": "rls_test dean", "p_body": "question for the dean probe"})
     c2, sid = rpc("student_a", "start_support", {"p_body": "rls_test dean support"})
     try:
         if c1 != 200 or c2 != 200:
             return out + [("start a question and a support request for the dean probes", False)]
         call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": qid, "body": "advisor answer"})
+        out.append(("dean reads no threads or messages directly (they exist)",
+                    len(q("admin", f"threads?select=id&id=in.({qid},{sid})")) == 2
+                    and q("dean", f"threads?select=id&id=in.({qid},{sid})") == []
+                    and q("dean", f"messages?select=id&thread_id=in.({qid},{sid})") == []))
         c, th = rpc("dean", "dean_thread", {"p_id": qid})
         out.append(("dean reads a whole conversation (student and advisor)", c == 200 and isinstance(th, dict)
                     and [m["from_student"] for m in th.get("messages", [])] == [True, False]))
@@ -198,12 +214,17 @@ def probes_dean(url, key, acc, t, q):
         c, lst = rpc("dean", "dean_staff_threads", {"p_staff": "Test Advisor A"})
         ids = [x["id"] for x in lst] if isinstance(lst, list) else []
         out.append(("the staff page lists the question, never the support request", c == 200 and qid in ids and sid not in ids))
-        out.append(("dean cannot write a message", call(url, key, "POST", "/rest/v1/messages", t["dean"], {"thread_id": qid, "body": "x"})[0] >= 400))
+        c, rep = rpc("dean", "dean_report_rows", rng)
+        rids = [r["thread_id"] for r in rep] if isinstance(rep, list) else []
+        out.append(("the dean's report has the question and no support request at all", c == 200 and qid in rids and sid not in rids
+                    and all(r.get("kind") != "support" for r in rep)))
+        out.append(("the admin's own log still has the support request", len(q("admin", f"request_log?select=thread_id&thread_id=eq.{sid}")) == 1))
+        out.append(("dean cannot write a message", post("dean", "messages", {"thread_id": qid, "body": "x"}) >= 400))
         call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{qid}", t["dean"], {"status": "closed"})
         out.append(("dean cannot close a conversation", q("admin", f"threads?select=status&id=eq.{qid}") == [{"status": "answered"}]))
         out.append(("dean cannot start a request", rpc("dean", "start_thread", {"p_subject": "x", "p_body": "x"})[0] >= 400))
-        out.append(("dean cannot edit a student", call(url, key, "PATCH", f"/rest/v1/students?id=eq.{acc['student_a']['login']}&select=id", t["dean"], {"active": False})[1] in ([], "[]")
-                    and q("admin", f"students?select=active&id=eq.{acc['student_a']['login']}") == [{"active": True}]))
+        call(url, key, "PATCH", f"/rest/v1/students?id=eq.{sa}", t["dean"], {"active": False})
+        out.append(("dean cannot edit a student", q("admin", f"students?select=active&id=eq.{sa}") == [{"active": True}]))
         out.append(("admin also reads the dean functions", rpc("admin", "dean_overview")[0] == 200 and rpc("admin", "dean_thread", {"p_id": qid})[0] == 200))
     finally:
         for x in (qid, sid):

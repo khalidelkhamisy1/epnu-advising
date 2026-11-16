@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { cairoDay, cairoStart, nextDay, today } from "../cairoDates";
 import Icon from "../components/Icon";
 import { fmtDate, useI18n } from "../i18n";
@@ -12,6 +12,7 @@ const daysAgo = (n: number) => cairoDay(new Date(Date.now() - n * 864e5));
 
 export default function DeanReport() {
   const { t, lang } = useI18n();
+  const nav = useNavigate();
   const [from, setFrom] = useState(daysAgo(6));
   const [to, setTo] = useState(today());
   const [ov, setOv] = useState<Overview | null>(null);
@@ -32,7 +33,7 @@ export default function DeanReport() {
   return (
     <div className="stack dean report">
       <div className="row between wrap no-print">
-        <Link to="/" className="btn ghost small"><Icon name="back" />{t("back")}</Link>
+        <button className="btn ghost small" onClick={() => (window.history.length > 1 ? nav(-1) : nav("/"))}><Icon name="back" />{t("back")}</button>
         <div className="row stats-range">
           <label>{t("statsFrom")}<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
           <label>{t("statsTo")}<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>

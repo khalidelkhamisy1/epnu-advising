@@ -54,7 +54,7 @@ export default function More() {
       <section className="card flush">
         <ul className="menu-list">
           {student && <li><Link to="/my-courses"><Icon name="book" className="ico" />{t("navMyCourses")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
-          {!student && <li><Link to="/duties"><Icon name="briefcase" className="ico" />{t("navDuties")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
+          {!student && profile?.role !== "dean" && <li><Link to="/duties"><Icon name="briefcase" className="ico" />{t("navDuties")}<Icon name="chevron" size={18} className="chev val" /></Link></li>}
           {!student && profile?.staff_name && (
             <li><button onClick={() => setEditWa((v) => !v)} aria-expanded={editWa}><Icon name="whatsapp" className="ico" />{t("whatsappNumber")}
               <span className="val" dir="ltr">{wa ? waLocal(wa) : "—"}</span></button></li>
@@ -81,7 +81,7 @@ export default function More() {
       <section className="card flush">
         <ul className="menu-list">
           <AppActions />
-          <NotifyTipRow />
+          {profile?.role !== "dean" && <NotifyTipRow />}
           <li><button onClick={cycleTheme}><Icon name="moon" className="ico" />{t("appearance")}
             <span className="val">{t(theme === "auto" ? "themeAuto" : theme === "light" ? "themeLight" : "themeDark")}</span></button></li>
           <li><button onClick={switchLang}><Icon name="globe" className="ico" />{t("language")}<span className="val">{lang === "ar" ? "English" : "العربية"}</span></button></li>

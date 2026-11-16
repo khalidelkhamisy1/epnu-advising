@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
 import { Key, useI18n } from "../i18n";
 import { kindOf } from "../kinds";
+import { useAuth } from "../auth";
 import { supabase } from "../supabase";
 import { cairoDay, cairoStart, nextDay, semesterStart, today } from "../cairoDates";
 
@@ -48,6 +49,7 @@ const cell = (v: unknown) => {
 
 export default function AdminStats() {
   const { t } = useI18n();
+  const dean = useAuth().profile?.role === "dean";
   const [from, setFrom] = useState(semesterStart());
   const [to, setTo] = useState(today());
   const [st, setSt] = useState<Stats | null>(null);
@@ -72,15 +74,19 @@ export default function AdminStats() {
     setNote("");
     try {
       const rows: LogRow[] = [];
-      for (let off = 0; ; off += 1000) {
+      const names = new Map<string, string>();
+      if (dean) {        // 0038: the dean gets the rows from a function that never returns psychological-support requests
+        const { data, error } = await supabase.rpc("dean_report_rows", { p_from: cairoStart(from), p_to: cairoStart(nextDay(to)) });
+        if (error) throw error;
+        for (const r of (data as (LogRow & { name: string | null })[]) ?? []) { rows.push(r); names.set(r.student_id, r.name ?? ""); }
+      } else for (let off = 0; ; off += 1000) {
         const { data, error } = await supabase.from("request_log").select("*")
           .gte("created_at", cairoStart(from)).lt("created_at", cairoStart(nextDay(to))).order("created_at").range(off, off + 999);
         if (error) throw error;
         rows.push(...((data as LogRow[]) ?? []));
         if (!data || data.length < 1000) break;
       }
-      const names = new Map<string, string>();
-      const ids = [...new Set(rows.map((r) => r.student_id))];
+      const ids = dean ? [] : [...new Set(rows.map((r) => r.student_id))];
       for (let i = 0; i < ids.length; i += 150) {
         const { data } = await supabase.from("students").select("id, name").in("id", ids.slice(i, i + 150));
         for (const s of (data ?? []) as { id: string; name: string | null }[]) names.set(s.id, s.name ?? "");

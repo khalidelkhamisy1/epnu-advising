@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { cairoStart, nextDay, semesterStart, today } from "../cairoDates";
 import Icon from "../components/Icon";
 import { StatusBadge } from "../components/Layout";
@@ -11,7 +11,8 @@ import { getStaff, getStaffThreads, pct, speed, StaffRow, StaffThread } from "./
 // Step 18: one staff member's work and conversations (never psychological support; the server leaves them out).
 export default function DeanStaff() {
   const { t, lang } = useI18n();
-  const name = decodeURIComponent(useParams().name ?? "");
+  const nav = useNavigate();
+  const name = useParams().name ?? "";          // react-router already decodes the URL part
   const [row, setRow] = useState<StaffRow | null>(null);
   const [threads, setThreads] = useState<StaffThread[] | null>(null);
   const [err, setErr] = useState(false);
@@ -27,7 +28,7 @@ export default function DeanStaff() {
   const hrs = (a: string, b: string | null) => (b ? Math.round(((new Date(b).getTime() - new Date(a).getTime()) / 3600e3) * 10) / 10 : null);
   return (
     <div className="stack dean">
-      <Link to="/" className="btn ghost small"><Icon name="back" />{t("back")}</Link>
+      <button className="btn ghost small" onClick={() => (window.history.length > 1 ? nav(-1) : nav("/"))}><Icon name="back" />{t("back")}</button>
       <h2 className="dean-title"><bdi dir="ltr">{name}</bdi></h2>
       {err && <div className="error" role="alert">{t("error")}</div>}
       {row && (
