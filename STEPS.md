@@ -181,3 +181,5 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     reads, threads checked after creation, write probes for announcements / office hours / flags / templates, support row
     absent from the dean's report), "Duties" and notification tips hidden for the dean, staff name not decoded twice, back
     button returns to the previous page (admin tab). F4: live order written in 0038 and here.
+    2026-11-16: 0038 applied to dev and checked: both dean policies gone; dean_report_rows returns 1236 rows with 0 support
+    rows, while the admin's request_log still has its 81 support rows.
