@@ -183,3 +183,8 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     button returns to the previous page (admin tab). F4: live order written in 0042 and here.
     2026-11-16: 0038 (now 0042) applied to dev and checked: both dean policies gone; dean_report_rows returns 1236 rows with 0 support
     rows, while the admin's request_log still has its 81 support rows.
+    2026-11-16: owner chose to go live without running rls_test on his machine. Done instead (rolled back, nothing saved):
+    a temporary dean on dev and on live read 0 rows of request_log / students / student_private / threads / messages /
+    notes; dean functions work (live: 1803 students, 743 signed in, 29 staff rows, 424 requests in 120 days, 0 support rows
+    in the dean report); on dev the dean was refused a support thread, a message, an announcement and closing a thread.
+    Branch rebased on master (0037-0040 already live); dean migrations renumbered 0041 + 0042 and applied to LIVE.
