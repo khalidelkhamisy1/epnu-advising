@@ -24,6 +24,10 @@ const pages = {
   student: () => import("./pages/AdvisorStudent"),
   duties: () => import("./pages/AdvisorDuties"),
   admin: () => import("./admin/AdminHome"),
+  dean: () => import("./dean/DeanHome"),
+  deanStaff: () => import("./dean/DeanStaff"),
+  deanThread: () => import("./dean/DeanThread"),
+  deanReport: () => import("./dean/DeanReport"),
 };
 const ThreadPage = lazy(pages.thread);
 const NewRequest = lazy(pages.newRequest);
@@ -36,6 +40,10 @@ const AdvisorGroup = lazy(pages.group);
 const AdvisorStudent = lazy(pages.student);
 const AdvisorDuties = lazy(pages.duties);
 const AdminHome = lazy(pages.admin);
+const DeanHome = lazy(pages.dean);
+const DeanStaff = lazy(pages.deanStaff);
+const DeanThread = lazy(pages.deanThread);
+const DeanReport = lazy(pages.deanReport);
 
 /** After the first screen is up, fetch the pages this role opens most, while the browser is idle. */
 function usePrefetch(student: boolean) {
@@ -51,9 +59,28 @@ import { RequireWhatsapp } from "./whatsapp";
 import { hideSplash } from "./splash";
 
 /** Admin tables get the wide layout; every other screen is the mobile-first column. */
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { pathname } = useLocation();
-  return <Layout full={pathname.startsWith("/admin")}>{children}</Layout>;
+  return <Layout full={wide || pathname.startsWith("/admin") || pathname.startsWith("/dean")}>{children}</Layout>;
+}
+
+/** Step 18: the dean reads only (dashboard, staff pages, conversations, report). No notifications, no WhatsApp. */
+function DeanMain() {
+  return (
+    <Shell wide>
+      <Nav />
+      <Suspense fallback={<div className="skeleton" style={{ height: 180 }} aria-busy="true" />}>
+      <Routes>
+        <Route path="/" element={<DeanHome />} />
+        <Route path="/dean/staff/:name" element={<DeanStaff />} />
+        <Route path="/dean/thread/:id" element={<DeanThread />} />
+        <Route path="/dean/report" element={<DeanReport />} />
+        <Route path="/more" element={<More />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      </Suspense>
+    </Shell>
+  );
 }
 
 function Routed() {
@@ -76,6 +103,7 @@ function Routed() {
     );
   if (!profile) return <Layout><div className="card narrow">{t("noProfile")}</div></Layout>;
   if (profile.must_choose_password) return <Layout><FirstLogin /></Layout>;
+  if (profile.role === "dean") return <DeanMain />;
   // staff enter their WhatsApp number once before anything else (owner, 2026-11-13)
   // notifications are required for everyone (owner, 2026-11-13); staff also give their WhatsApp number once
   if (profile.staff_name && profile.role !== "student")
@@ -106,6 +134,9 @@ function Main() {
         {!student && <Route path="/group/:sid" element={<AdvisorStudent />} />}
         {!student && <Route path="/duties" element={<AdvisorDuties />} />}
         {profile.role === "admin" && <Route path="/admin" element={<AdminHome />} />}
+        {profile.role === "admin" && <Route path="/dean/staff/:name" element={<DeanStaff />} />}
+        {profile.role === "admin" && <Route path="/dean/thread/:id" element={<DeanThread />} />}
+        {profile.role === "admin" && <Route path="/dean/report" element={<DeanReport />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

@@ -759,3 +759,42 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 /* psychological support (0025) */
 .callout.calm { background: color-mix(in srgb, var(--t-support) 12%, var(--surface)); color: var(--ink); }
 .callout.calm > svg { color: var(--t-support); }
+
+/* ---------------------------------------------------------------- dean dashboard (step 18) */
+.dean-title { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--fs-xl); }
+.dean h3 { margin: 0; font-size: var(--fs-lg); }
+.stat-tile small { display: block; margin-top: 2px; }
+.stat-tile.fast { border-color: var(--ok); } .stat-tile.ok { border-color: var(--warn); } .stat-tile.slow { border-color: var(--danger); }
+.dean-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.dean-table th, .dean-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: start; white-space: nowrap; }
+.dean-table th { color: var(--muted); font-weight: 700; font-size: var(--fs-xs); }
+.dean-table .num { text-align: end; }
+.dean-table td.danger { color: var(--danger); font-weight: 800; }
+.dean-table tr.click { cursor: pointer; }
+.dean-table tr.click:hover td { background: var(--surface-2); }
+.dean-table a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.speed { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; vertical-align: middle; background: var(--line-strong); }
+.speed.fast { background: var(--ok); } .speed.ok { background: #d99a1e; } .speed.slow { background: var(--danger); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.legend .speed { margin-inline-start: 10px; }
+.narrow-col { max-width: 720px; margin-inline: auto; width: 100%; }
+.report-page { background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: center; border-bottom: 2px solid #0b2a55; padding-bottom: var(--s3); }
+.report-head img { width: 64px; height: 64px; object-fit: contain; }
+.report-head h2 { margin: 0; color: #0b2a55; } .report-head p { margin: 2px 0; color: #3a4351; font-size: var(--fs-sm); }
+.report-page h3 { color: #0b2a55; margin: 0 0 var(--s2); }
+.report-page .dean-table th, .report-page .dean-table td { color: #111; border-color: #d5dbe5; }
+.report-kv { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.report-kv th, .report-kv td { padding: 6px 8px; border-bottom: 1px solid #e3e8f0; text-align: start; }
+.report-kv th { font-weight: 600; color: #3a4351; } .report-kv td { font-weight: 800; }
+.report-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.report-foot { font-size: var(--fs-xs); color: #5a6577; text-align: center; border-top: 1px solid #e3e8f0; padding-top: var(--s2); }
+@media (max-width: 640px) { .report-two { grid-template-columns: 1fr; } }
+@media print {
+  .tabbar, .no-print, .topbar, .install-prompt, .nav-credit { display: none !important; }
+  .content, .content.full { padding: 0 !important; max-width: none !important; }
+  body { background: #fff !important; }
+  .report-page { border: 0; padding: 0; }
+  .report-page .dean-table th, .report-page .dean-table td { white-space: normal; }
+  @page { size: A4; margin: 14mm; }
+}

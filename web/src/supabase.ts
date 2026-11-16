@@ -10,7 +10,7 @@ export const supabase = createClient(
 export const LOGIN_DOMAIN = "advising.epnu.local";
 export const loginEmail = (login: string) => `${login.trim().toLowerCase()}@${LOGIN_DOMAIN}`;
 
-export type Role = "student" | "advisor" | "admin";
+export type Role = "student" | "advisor" | "admin" | "dean";   // dean: read-only dashboard (0037)
 export interface Profile {
   user_id: string;
   role: Role;

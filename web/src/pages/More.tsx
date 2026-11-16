@@ -22,7 +22,7 @@ export default function More() {
     setLang(next);
     if (session) supabase.rpc("set_lang", { l: next });
   };
-  const who = student ? profile?.student_id : profile?.staff_name;
+  const who = student ? profile?.student_id : profile?.role === "dean" ? t("roleDean") : profile?.staff_name;
   const [wa, setWa] = useState<string | null>(null);          // my WhatsApp number (staff, 0022)
   const [editWa, setEditWa] = useState(false);
   const [waOn, setWaOn] = useState(true);                      // students see my WhatsApp link (0031)
@@ -48,7 +48,7 @@ export default function More() {
       <div className="page-head"><h1>{t("navMore")}</h1></div>
       <section className="card row" style={{ gap: "var(--s3)" }}>
         <span className="avatar"><Icon name="user" /></span>
-        <div className="grow"><b dir="auto">{who}</b><div className="hint">{t(student ? "student" : profile?.role === "admin" ? "navAdmin" : "advisor")}</div></div>
+        <div className="grow"><b dir="auto">{who}</b><div className="hint">{t(student ? "student" : profile?.role === "admin" ? "navAdmin" : profile?.role === "dean" ? "faculty" : "advisor")}</div></div>
       </section>
 
       <section className="card flush">

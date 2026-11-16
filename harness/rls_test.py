@@ -136,6 +136,7 @@ def probes(url, key, acc):
     out += probes_step27(url, key, acc, t, q)
     out += probes_step28(url, key, acc, t, q)
     out += probes_overdue_clock(url, key, acc, t, q)
+    out += probes_dean(url, key, acc, t, q)
     return out
 
 
@@ -158,6 +159,56 @@ def probes_step17(url, key, t, q):
                 q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A") ==
                 (call(url, key, "PATCH", "/rest/v1/staff_contacts?staff_name=eq.Test%20Advisor%20A", t["advisor_a"], {"whatsapp": "20" + "11" + "00000000"}),
                  q("admin", "staff_contacts?select=whatsapp&staff_name=eq.Test%20Advisor%20A"))[1]))
+    return out
+
+
+def probes_dean(url, key, acc, t, q):
+    """Step 18 (0037): the dean reads the dashboard functions, request_log and the student list, and nothing else;
+    he writes nothing; psychological-support conversations never reach him; nobody else can call the dean functions."""
+    if "dean" not in t:
+        return [("dev has a dean test account (add \"dean\" to private/test_accounts.json; see private/dev_fixtures.sql)", False)]
+    out = []
+    rpc = lambda who, fn, body=None: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body or {})  # noqa: E731
+    rng = {"p_from": "2000-01-01T00:00:00Z", "p_to": "2100-01-01T00:00:00Z"}
+    c, ov = rpc("dean", "dean_overview")
+    out.append(("dean reads the overview", c == 200 and isinstance(ov, dict) and "students_active" in ov and "signed_in" in ov))
+    c, st = rpc("dean", "dean_staff", rng)
+    out.append(("dean reads the per-staff table", c == 200 and isinstance(st, list) and any(r.get("staff") == "Test Advisor A" for r in st)))
+    out.append(("dean reads the statistics", rpc("dean", "admin_stats", rng)[0] == 200))
+    out.append(("dean reads request_log (no message text)", call(url, key, "GET", "/rest/v1/request_log?select=thread_id&limit=1", t["dean"])[0] == 200))
+    out.append(("dean reads the student list", len(q("dean", "students?select=id&limit=5")) > 0))
+    out.append(("dean cannot read national ID / phone", q("dean", "student_private?select=student_id") == []))
+    out.append(("dean reads no threads or messages directly", q("dean", "threads?select=id") == [] and q("dean", "messages?select=id") == []))
+    out.append(("dean reads no advisor notes", q("dean", "student_notes?select=id") == []))
+    for who in ("student_a", "advisor_a", None):
+        out.append((f"{who or 'anon'} cannot call the dean functions",
+                    all(rpc(who, fn, body)[0] >= 400 for fn, body in
+                        (("dean_overview", {}), ("dean_staff", rng), ("dean_staff_threads", {"p_staff": "Test Advisor A"}), ("dean_thread", {"p_id": 1})))))
+    out.append(("students and advisors still cannot read the statistics", rpc("student_a", "admin_stats", rng)[0] >= 400 and rpc("advisor_a", "admin_stats", rng)[0] >= 400))
+    c1, qid = rpc("student_a", "start_thread", {"p_subject": "rls_test dean", "p_body": "question for the dean probe"})
+    c2, sid = rpc("student_a", "start_support", {"p_body": "rls_test dean support"})
+    try:
+        if c1 != 200 or c2 != 200:
+            return out + [("start a question and a support request for the dean probes", False)]
+        call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": qid, "body": "advisor answer"})
+        c, th = rpc("dean", "dean_thread", {"p_id": qid})
+        out.append(("dean reads a whole conversation (student and advisor)", c == 200 and isinstance(th, dict)
+                    and [m["from_student"] for m in th.get("messages", [])] == [True, False]))
+        out.append(("dean cannot open a psychological-support conversation", rpc("dean", "dean_thread", {"p_id": sid})[0] >= 400))
+        c, lst = rpc("dean", "dean_staff_threads", {"p_staff": "Test Advisor A"})
+        ids = [x["id"] for x in lst] if isinstance(lst, list) else []
+        out.append(("the staff page lists the question, never the support request", c == 200 and qid in ids and sid not in ids))
+        out.append(("dean cannot write a message", call(url, key, "POST", "/rest/v1/messages", t["dean"], {"thread_id": qid, "body": "x"})[0] >= 400))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{qid}", t["dean"], {"status": "closed"})
+        out.append(("dean cannot close a conversation", q("admin", f"threads?select=status&id=eq.{qid}") == [{"status": "answered"}]))
+        out.append(("dean cannot start a request", rpc("dean", "start_thread", {"p_subject": "x", "p_body": "x"})[0] >= 400))
+        out.append(("dean cannot edit a student", call(url, key, "PATCH", f"/rest/v1/students?id=eq.{acc['student_a']['login']}&select=id", t["dean"], {"active": False})[1] in ([], "[]")
+                    and q("admin", f"students?select=active&id=eq.{acc['student_a']['login']}") == [{"active": True}]))
+        out.append(("admin also reads the dean functions", rpc("admin", "dean_overview")[0] == 200 and rpc("admin", "dean_thread", {"p_id": qid})[0] == 200))
+    finally:
+        for x in (qid, sid):
+            if isinstance(x, int):
+                call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{x}", t["admin"])
     return out
 
 

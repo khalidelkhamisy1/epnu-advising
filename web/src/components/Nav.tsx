@@ -24,7 +24,7 @@ export default function Nav() {
 
   // badge: unread replies for a student, requests that need a reply for an advisor (own groups only)
   const refresh = useCallback(async () => {
-    if (!profile) return;
+    if (!profile || profile.role === "dean") return;      // the dean has no inbox (0037)
     if (student) {
       const list = await myThreads(session?.user.id, 100);
       if (list) setCount(list.filter((x) => x.unread).length);
@@ -50,7 +50,10 @@ export default function Nav() {
   usePoll(refresh, 15000);
   if (!profile) return null;
 
-  const items: Item[] = student
+  const items: Item[] = profile.role === "dean"
+    ? [{ to: "/", label: "navDean", icon: "chart" }, { to: "/dean/report", label: "deanReport", icon: "download" },
+       { to: "/more", label: "navMore", icon: "menu" }]
+    : student
     ? [{ to: "/", label: "navHome", icon: "home" }, { to: "/requests", label: "navRequests", icon: "inbox", count },
        { to: "/office-hours", label: "navOfficeHours", icon: "calendar" }, { to: "/more", label: "navMore", icon: "menu" }]
     : [{ to: "/", label: "navInbox", icon: "inbox", count }, { to: "/group", label: "navGroup", icon: "users" },

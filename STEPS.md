@@ -164,3 +164,11 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     2026-11-16: fixed by 0037 (deleting a message never moves open -> answered; the clock moves only when the message
     that started it is deleted). rls_test 295/295 on dev (3 new probes, delete status checked); gate PASS; verifier
     ACCEPT; 0037 applied to LIVE.
+
+- [ ] **18. Dean dashboard (read-only) + the same pages for the admin** (owner, 2026-11-16)
+  - **Deliverable:** a new role `dean` (one login, made with `harness/add_dean.py`) that only reads: students (accounts, signed in at least once, active in the last 7 days, per cohort and group), staff (count, advisors, groups), per-staff work (groups, students, requests received, first replies, average first reply, % answered within 48 h, open / overdue now, office-hour slots and bookings, last reply, last sign-in) ranked by reply speed with a colour, a staff page with that staff member's conversations (whole conversation, never psychological support) and a read-only conversation view, the existing statistics + semester report, top courses, and a printable weekly report (browser print → PDF). The admin gets the same pages as a "Dean dashboard" tab and at the same routes.
+  - **Non-goals:** any write for the dean (no messages, no closing, no edits); national ID or phone anywhere; keeping replies longer than today (owner, 2026-11-16: retention unchanged); notifications for the dean; psychological-support conversations or their per-student counts.
+  - **Acceptance:** 0037 on dev first; `rls_test.py` passes with new probes (dean reads the dashboard functions and request_log / students; dean cannot read student_private, threads, messages directly, cannot send, close or write anything; the thread function refuses a support conversation; advisors and students get "dean or admin only" from every dean function); build passes; gate 0; verifier ACCEPT
+  - **Needs approval:** applying 0037 to dev and live; creating the dean login on live (owner gives the name; the password goes only to the private sheet); deploy
+  - **If blocked:** stop, write what was tried in Notes, do not guess
+  - **Notes:** owner decisions 2026-11-16: whole conversation except psychological support; retention unchanged; login named after the dean; extras: ranking by reply speed, office hours per staff, printable weekly report, top courses.
