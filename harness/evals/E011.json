@@ -1,0 +1,9 @@
+{
+ "id": "E011",
+ "date": "2026-11-16",
+ "title": "usage per step: a message on several lines counts once, only new spend goes to the current step, no text stored",
+ "origin": "harness-tuning-kit rule 8 review (no cost per solved step)",
+ "cmd": ["python", "harness/usage.py", "--selftest"],
+ "exit": 0,
+ "expect": ["usage selftest ok"]
+}

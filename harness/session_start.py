@@ -73,6 +73,11 @@ def brief():
         out.append(tuning.env_line())
     except Exception as e:
         out.append(f"Environment snapshot skipped: {e!r}")
+    try:  # harness-tuning-kit rule 8: what the current step has cost so far
+        import usage
+        out.append(usage.brief_line())
+    except Exception as e:
+        out.append(f"Usage skipped: {e!r}")
     return "\n".join(out)
 
 

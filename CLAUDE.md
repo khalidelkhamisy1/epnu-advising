@@ -39,4 +39,4 @@
 - Checks: secrets, PII in code (national-ID pattern, `national_id`/`phone` outside admin), RLS on every table,
   no open policies on student data, group counts/uniqueness/cohort prefix, TA duty cross-checks, placeholders
 - Wiring: `.claude/settings.json` — PreToolUse `guard.py`, PostToolUse `hook.py` + `edit_loop.py`, PostToolUse(+Failure) `command_loop.py` on shell commands, PostToolUse `tuning.py` (spiral/output nudges),
-  SessionStart brief
+  Stop `usage.py` (tokens per step), SessionStart brief

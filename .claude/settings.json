@@ -53,6 +53,11 @@
       {
         "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 }]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/usage.py\"", "timeout": 30 }]
+      }
     ]
   }
 }
