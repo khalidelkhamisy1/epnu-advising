@@ -1,0 +1,9 @@
+{
+ "id": "E009",
+ "date": "2026-11-16",
+ "title": "edit loop: 5 edits to one file must warn, per file and per session",
+ "origin": "step 2 edit-loop warning",
+ "cmd": ["python", "harness/edit_loop.py", "--selftest"],
+ "exit": 0,
+ "expect": ["edit_loop selftest ok"]
+}

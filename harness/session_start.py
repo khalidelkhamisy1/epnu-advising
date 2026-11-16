@@ -68,6 +68,11 @@ def brief():
     out.append(f"Git-changed ({len(changed)}): " + (", ".join(shown[:15]) or "none")
                + (f" ... +{len(shown) - 15} more" if len(shown) > 15 else ""))
     out.append("Taint: " + (f"sensitive read '{taint}' in the last 24 h - network commands will ask" if taint else "none"))
+    try:  # harness-tuning-kit rule 2: tool versions up front, never blocks the brief
+        import tuning
+        out.append(tuning.env_line())
+    except Exception as e:
+        out.append(f"Environment snapshot skipped: {e!r}")
     return "\n".join(out)
 
 
@@ -80,6 +85,8 @@ def selftest():
     open(p, "w", encoding="utf-8").write("- [x] done\n")
     assert next_step(p) == "all steps checked"
     assert next_step(os.path.join(d, "missing.md")).startswith("steps file not found")
+    import tuning
+    assert tuning.env_line(d, tools=("python",)).startswith("Environment (snapshot")
     print("session_start selftest ok")
     return 0
 

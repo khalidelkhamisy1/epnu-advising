@@ -26,7 +26,7 @@ Promote only what changes future behaviour. Task-specific corrections stay with 
 | Report bullets from two sections mixed; wrapped bullet lines cut a course name | observation | 2026-11-11, step 2 | gate KPI-vs-list check; eval E006 |
 | A row-level "for update" policy without column grants lets a user rewrite every column (student reopened a closed thread, faked dates) | observation | 2026-11-11, step 3 verifier REJECT | `0004` column grants; rls_test probes |
 | In Postgres a column REVOKE does not narrow a table-level GRANT: revoke the table grant, then grant columns | observation | 2026-11-11, step 3 | migration 0004 |
-| Regex edits through shell heredoc strings turned `\b` into a backspace character | observation | 2026-11-11, harness build | use the Edit tool for regex text |
+| Regex edits through shell heredoc strings turned `\b` into a backspace character | pattern | 2026-11-11, harness build; 2026-11-16, trace wiring (a Python replace string held `\b`; caught by the count assert, nothing written) | use the Edit tool for regex text; anchor scripted replacements on a non-regex line |
 
 ## Log
 lesson | 2026-11-11 | step 1 | heredoc regex edit corrupted `\b`; use Edit tool for regex text
@@ -53,3 +53,6 @@ lesson | 2026-11-14 | step 19 | when a request type changes shape (excuse 0023, 
 lesson | 2026-11-15 | step 17 merge | a branch from an online session can carry migrations applied to dev only; since Vercel deploys every push to master, apply them to live first, then push the merge
 lesson | 2026-11-16 | 0037 | a trigger that recomputes state after a delete must never move it "forward" (open -> answered): only the event itself (a real reply) may do that; test the reopen-then-delete path, not only delete-the-last-reply
 lesson | 2026-11-16 | step 18 | a new read-only role is safest when it matches no existing policy (every policy names student/advisor/admin) and gets each read through a function that checks the role; when the owner pastes SQL from a phone, the SQL Editor tab must be type SQL, not Logs (ClickHouse rejects CREATE)
+lesson | 2026-11-16 | harness | harness-kit rule 19 (same failure twice: stop) was text only; an agent can rerun a failing command many times, so command_loop.py now warns on the same error twice or 3 fails in a row (hook events PostToolUse + PostToolUseFailure)
+lesson | 2026-11-16 | harness | installed harness-tuning-kit: env snapshot in the brief, spiral + output-size nudges, traces in git-ignored .harness-state/; commands kept only as hashes and long digit runs masked so no ID/phone reaches a trace
+lesson | 2026-11-16 | harness | traces: guard deny/ask, gate fail/stop, loop warnings and hook crashes now write masked rows (reason only, never the command); eval runs write to a temp state dir; evals E008-E010 cover the loop hooks and the trace

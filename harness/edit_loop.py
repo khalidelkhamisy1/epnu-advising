@@ -9,6 +9,15 @@ import json, os, re, sys, tempfile
 LIMIT = 5                                     # user-approved default (design 2026-11-11)
 
 
+def trace(**row):
+    """One masked row in .harness-state/tuning.jsonl (harness-tuning-kit rule 6); never raises."""
+    try:
+        import tuning
+        tuning.log(**row)
+    except Exception:
+        pass
+
+
 def bump(session, path, state_dir=None):
     """Edits to this file in this session, including this one."""
     sid = re.sub(r"\W", "", session or "nosession")
@@ -39,6 +48,7 @@ def main():
     path = ti.get("file_path") or ti.get("notebook_path") or ti.get("path")
     msg = path and message(path, bump(ev.get("session_id", ""), path))
     if msg:
+        trace(check="edit_loop", file=os.path.basename(path))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
     return 0
 

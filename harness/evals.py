@@ -18,7 +18,8 @@ ROOT = os.path.dirname(HERE)
 def run_case(c, evals_dir):
     case_dir = os.path.join(evals_dir, c["id"])
     cmd = [a.replace("{case_dir}", case_dir) for a in c["cmd"]]
-    r = subprocess.run(cmd, cwd=ROOT, input=c.get("stdin", ""), capture_output=True, text=True,
+    env = dict(os.environ, HARNESS_STATE_DIR=tempfile.mkdtemp(prefix="evals-state-"))   # keep real traces clean
+    r = subprocess.run(cmd, cwd=ROOT, input=c.get("stdin", ""), capture_output=True, text=True, env=env,
                        encoding="utf-8", errors="replace", timeout=120)
     out = r.stdout + r.stderr
     miss = [] if c.get("exit") is None or r.returncode == c["exit"] else [f"exit {r.returncode}, want {c['exit']}"]

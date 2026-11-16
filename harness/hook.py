@@ -18,6 +18,15 @@ DONE_WORDS = ["خلصت", "خلاص", "done"]   # the user's words for "I finish
 MAX_FAILS = 3                  # retry cap approved in design
 
 
+def trace(**row):
+    """One masked row in .harness-state/tuning.jsonl (harness-tuning-kit rule 6); never raises."""
+    try:
+        import tuning
+        tuning.log(**row)
+    except Exception:
+        pass
+
+
 def is_gated(path):
     rel = os.path.relpath(os.path.abspath(path), ROOT).replace("\\", "/")
     if rel.startswith(("..", "kits/", "node_modules/")) or "/node_modules/" in rel:
@@ -80,6 +89,10 @@ def main():
         return 0
     code, out = run_gate([path])
     n = fail_count(ev.get("session_id", ""), path, out if code else None)
+    if code:
+        rel = os.path.relpath(os.path.abspath(path), ROOT).replace(os.sep, "/")
+        trace(check="gate", file=rel, result="stop" if n > MAX_FAILS else "fail", fails=n,
+              findings=sum(1 for l in out.splitlines() if l.strip()))
     if code and n > MAX_FAILS:
         sys.stderr.write(f"GATE STOP: {path} failed {n} times in a row or findings did not change. "
                          "Do NOT edit it again. Show the user these findings verbatim, propose a one-line "
@@ -112,4 +125,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as e:  # never block the session on a hook bug; say so instead
         print(f"hook error (gate skipped): {e!r}", file=sys.stderr)
+        trace(check="crash", script="hook", error=repr(e)[:200])
         sys.exit(0)

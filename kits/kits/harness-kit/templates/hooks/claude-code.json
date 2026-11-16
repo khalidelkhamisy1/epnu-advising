@@ -12,7 +12,20 @@
     "PostToolUse": [
       {
         "matcher": "Write|Edit|MultiEdit",
-        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 }]
+        "hooks": [
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 },
+          { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/edit_loop.py\"", "timeout": 30 }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/command_loop.py\"", "timeout": 30 }]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/command_loop.py\"", "timeout": 30 }]
       }
     ],
     "UserPromptSubmit": [

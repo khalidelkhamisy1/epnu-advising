@@ -5,6 +5,7 @@ private/
 *.xlsx
 *.pdf
 harness/taint.json
+.harness-state/
 # build
 node_modules/
 web/dist/

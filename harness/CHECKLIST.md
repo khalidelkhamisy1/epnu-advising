@@ -11,9 +11,9 @@ Run before giving an agent more autonomy, on a model change, and monthly (prune 
 | 5 | Completion needs evidence? | 4, 5 | yes - `step_done.py` prints PASS/FAIL per part |
 | 6 | Checking done by someone other than the builder? | 7 | yes - gate scripts + `VERIFIER.md` run by the Code Reviewer agent |
 | 7 | Risky actions blocked by a guard, not a sentence? | 18 | partly - `guard.py` denies closed-lane actions; approval lane relies on `ask`, which bypass-permissions mode skips |
-| 8 | Retry cap, edit-loop warning, budget? | 1, 6, 20 | yes - `hook.py` cap 3, `edit_loop.py` 5, RULE 0 |
+| 8 | Retry cap, edit-loop warning, command-loop stop, budget? | 1, 6, 19, 20 | yes - `hook.py` cap 3, `edit_loop.py` 5, `command_loop.py` (same error twice or 3 in a row), `tuning.py` spiral (same command 3x, no edit) - both added 2026-11-16, RULE 0 |
 | 9 | Resume after a fresh session? | 13 | yes - `session_start.py` brief + `STEPS.md` + `memory/` |
-| 10 | Each real failure leaves a check and an eval? | 14, 15 | yes - `harness/evals/E001-E005`, `LESSONS.md` |
+| 10 | Each real failure leaves a check and an eval? | 14, 15 | yes - `harness/evals/E001-E010` (E008-E010 cover the loop hooks and traces), `LESSONS.md`; guard/gate/loop decisions and hook crashes are traced in `.harness-state/tuning.jsonl` (2026-11-16) |
 
 ## Prune
 For each rule in the rules file and each gate check: which incident is it for, and did it fire since the last audit?

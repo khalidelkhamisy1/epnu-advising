@@ -33,6 +33,20 @@
           { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/hook.py\"", "timeout": 60 },
           { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/edit_loop.py\"", "timeout": 30 }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/command_loop.py\"", "timeout": 30 }]
+      },
+      {
+        "matcher": "Bash|PowerShell|Read|Grep|Glob|WebFetch|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/tuning.py\"", "timeout": 10 }]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/harness/command_loop.py\"", "timeout": 30 }]
       }
     ],
     "UserPromptSubmit": [

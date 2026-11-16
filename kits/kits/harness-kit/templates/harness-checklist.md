@@ -11,7 +11,7 @@
 | 5 | Does completion need evidence (a gate prints PASS), not a claim? | 4, 5 | |
 | 6 | Is checking done by something other than the builder? | 7 | |
 | 7 | Are risky actions blocked by a permission or guard, not by a sentence? | 18 | |
-| 8 | Does every loop have a retry cap, an edit-loop warning and a budget? | 1, 6, 20 | |
+| 8 | Does every loop have a retry cap, an edit-loop warning, a command-loop stop and a budget? | 1, 6, 19, 20 | |
 | 9 | Can work resume after a crash or a fresh session (brief + steps + memory)? | 13 | |
 | 10 | Does each real failure leave a rule, a check and an eval case behind? | 14, 15 | |
 

@@ -1,0 +1,17 @@
+{
+  "TEMPLATE": "merge this PostToolUse entry into {{SETTINGS_FILE}} hooks; keep every existing entry",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Read|Grep|Glob|WebFetch|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/{{SCRIPTS_DIR}}/tuning.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

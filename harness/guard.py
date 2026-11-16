@@ -17,6 +17,16 @@ import taint_guard as tg  # noqa: E402
 
 ORIGINALS = "sources/raw/"
 GUARD_FILES = ("harness/taint.json",)
+
+
+def trace(**row):
+    """One masked row in .harness-state/tuning.jsonl (harness-tuning-kit rule 6); never raises."""
+    try:
+        import tuning
+        tuning.log(**row)
+    except Exception:
+        pass
+
 SENSITIVE_DIRS = ("data/clean", "private", "sources")
 DB_READONLY_TOOLS = re.compile(r"__(list_\w+|get_\w+|search_docs|generate_typescript_types|query_logs)$")
 DB_TOOL = re.compile(r"^mcp__[\w-]+__(execute_sql|apply_migration|create_project|create_branch|delete_branch|"
@@ -121,6 +131,8 @@ def decide(ev):
 def main():
     ev = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
     d = decide(ev)
+    if d and d[0] != "allow":   # the reason, never the command or file text
+        trace(check="guard", decision=d[0], tool=ev.get("tool_name"), reason=d[1][:200])
     if d:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": d[0],
                                                  "permissionDecisionReason": d[1]}}))
@@ -167,4 +179,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as e:  # a guard bug never blocks the session; it says so
         print(f"guard error (skipped): {e!r}", file=sys.stderr)
+        trace(check="crash", script="guard", error=repr(e)[:200])
         sys.exit(0)

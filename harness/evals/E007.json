@@ -1,0 +1,15 @@
+{
+ "id": "E007",
+ "date": "2026-11-16",
+ "title": "tuning hook: spiral/output nudges, trace rows, no long digits in trace or state",
+ "origin": "harness-tuning-kit install",
+ "cmd": [
+  "python",
+  "harness/tuning.py",
+  "--selftest"
+ ],
+ "exit": 0,
+ "expect": [
+  "tuning selftest ok"
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "id": "E008",
+ "date": "2026-11-16",
+ "title": "command loop: same failing command twice must warn, success resets, cap 3",
+ "origin": "harness-kit rule 19 was text only",
+ "cmd": ["python", "harness/command_loop.py", "--selftest"],
+ "exit": 0,
+ "expect": ["command_loop selftest ok"]
+}

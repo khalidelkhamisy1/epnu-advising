@@ -1,0 +1,10 @@
+{
+ "id": "E010",
+ "date": "2026-11-16",
+ "title": "trace: a guard deny is kept as a row, without the call's long digits",
+ "origin": "harness-tuning-kit rule 6 review",
+ "cmd": ["python", "-c", "import json, os, subprocess, sys\nev = json.dumps({'tool_name': 'Edit', 'tool_input': {'file_path': 'sources/raw/item_x.txt', 'new_string': '99999999999'}})\nsubprocess.run([sys.executable, 'harness/guard.py'], input=ev, text=True, capture_output=True)\nprint(open(os.path.join(os.environ['HARNESS_STATE_DIR'], 'tuning.jsonl'), encoding='utf-8').read())"],
+ "exit": 0,
+ "expect": ["\"check\": \"guard\"", "\"decision\": \"deny\""],
+ "absent": ["99999999999"]
+}

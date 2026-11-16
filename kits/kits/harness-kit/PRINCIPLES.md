@@ -54,7 +54,8 @@ checks, memory. When an AI keeps failing, fix the harness, not the adjectives in
     *Why:* a sentence in a prompt is a wish; a permission is a wall, and thresholds get lowered when someone is in a hurry.
 19. **Classify a failure before retrying it.** Timeout: pause, then retry. Bad arguments: repair the call. Missing
     information: fetch it. Check failure: change the work, never the check. Permission denied: ask the user.
-    Same failure twice with nothing changed: stop and write down what was tried.
+    Same failure twice with nothing changed: stop and write down what was tried. A hook enforces this for shell
+    commands: same error twice, or the retry cap in a row, warns the AI to stop (`templates/command_loop_template.py`).
     *Why:* "try again" pays repeatedly for the same mistake; each class has its own cheap fix.
 20. **Watch for edit loops.** Many edits to one file in one session (default 5) raise a warning to step back and
     re-plan; it warns, it does not block (`templates/edit_loop_template.py`).

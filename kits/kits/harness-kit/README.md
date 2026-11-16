@@ -14,5 +14,5 @@ Afterwards you may delete `harness-kit/`; the harness lives in your project.
 |---|---|
 | `START-HERE.md` | the AI: install protocol |
 | `PRINCIPLES.md` | everyone: 22 rules (map, memory, gates, retry cap, layers, lanes, failure triage, pruning, live computed outputs) |
-| `templates/*_template.py` | gate, hook, ingest, session brief, evals, edit-loop warning |
+| `templates/*_template.py` | gate, hook, ingest, session brief, evals, edit-loop warning, command-loop stop |
 | `templates/steps-file.md`, `verifier.md`, `permission-lanes.md`, `harness-checklist.md` | step contract, reject-first verifier, lanes by reversibility, audit + prune |
