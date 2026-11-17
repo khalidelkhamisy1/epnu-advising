@@ -197,6 +197,12 @@ def probes_dean(url, key, acc, t, q):
     out.append(("dean cannot add office hours", post("dean", "office_hours", {"staff_name": "Test Advisor A", "starts_at": "2099-01-01T08:00:00Z", "ends_at": "2099-01-01T09:00:00Z"}) >= 400))
     out.append(("dean cannot flag a student", post("dean", "student_flags", {"student_id": sa, "note": "x"}) >= 400))
     out.append(("dean cannot save a reply template", post("dean", "reply_templates", {"body": "x"}) >= 400))
+    # 0043: only the admin may count or remind students without courses
+    for who in ("student_a", "advisor_a", "dean"):
+        out.append((f"{who} cannot send the course reminder",
+                    rpc(who, "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": True})[0] >= 400))
+    c, cnt = rpc("admin", "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": False})
+    out.append(("admin previews the course reminder counts", c == 200 and isinstance(cnt, dict) and "students" in cnt))
     c1, qid = rpc("student_a", "start_thread", {"p_subject": "rls_test dean", "p_body": "question for the dean probe"})
     c2, sid = rpc("student_a", "start_support", {"p_body": "rls_test dean support"})
     try:

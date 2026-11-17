@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
 import AdminCourses from "./AdminCourses";
+import CoursesReminder from "./CoursesReminder";
 import AdminDuties from "./AdminDuties";
 import AdminGroups from "./AdminGroups";
 import AdminStats from "./AdminStats";
@@ -27,7 +28,7 @@ export default function AdminHome() {
       {tab === "students" && <AdminStudents />}
       {tab === "groups" && <AdminGroups />}
       {tab === "duties" && <AdminDuties />}
-      {tab === "courses" && <AdminCourses />}
+      {tab === "courses" && <><CoursesReminder /><AdminCourses /></>}
       {tab === "threads" && <AdvisorInbox scope="all" />}
     </div>
   );

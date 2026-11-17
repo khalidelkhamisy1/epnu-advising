@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { I18nProvider, useI18n } from "./i18n";
 import Nav from "./components/Nav";
 import RequireNotifications from "./components/RequireNotifications";
+import RequireCourses from "./components/RequireCourses";
 import AdvisorInbox from "./pages/AdvisorInbox";
 import FirstLogin from "./pages/FirstLogin";
 import Login from "./pages/Login";
@@ -108,6 +109,8 @@ function Routed() {
   // notifications are required for everyone (owner, 2026-11-13); staff also give their WhatsApp number once
   if (profile.staff_name && profile.role !== "student")
     return <RequireNotifications><RequireWhatsapp staffName={profile.staff_name}><Main /></RequireWhatsapp></RequireNotifications>;
+  // students also pick their registered courses once before anything else (owner, 2026-11-16)
+  if (profile.role === "student") return <RequireNotifications><RequireCourses><Main /></RequireCourses></RequireNotifications>;
   return <RequireNotifications><Main /></RequireNotifications>;
 }
 
