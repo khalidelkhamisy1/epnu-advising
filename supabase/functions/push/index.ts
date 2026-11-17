@@ -68,6 +68,7 @@ Deno.serve(async (req) => {
     }
     webpush.setVapidDetails("https://epnu-advising.vercel.app", cfg.vapid_public!, cfg.vapid_private!);
     let sent = 0;
+    const failed: Record<string, number> = {};   // status code -> count, logged once per call (never endpoints or keys)
     for (const r of items) {
       const payload = r.payload;
       try {
@@ -77,11 +78,14 @@ Deno.serve(async (req) => {
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
+        failed[String(code ?? "network")] = (failed[String(code ?? "network")] ?? 0) + 1;
         if (code === 404 || code === 410) await admin.rpc("push_drop_endpoint", { p_endpoint: r.endpoint });   // device gone
       }
     }
+    console.log(`push: ${items.length} devices, ${sent} sent, failed ${JSON.stringify(failed)}`);
     return json({ sent });
-  } catch (_e) {
+  } catch (e) {
+    console.error(`push failed: ${(e as Error)?.message ?? e}`);
     return json({ error: "push failed" }, 500);
   }
 });

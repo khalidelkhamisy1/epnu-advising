@@ -166,11 +166,16 @@ def probes_dean(url, key, acc, t, q):
     """Step 18 (0041 + 0042): the dean reads only through the dean_* functions and admin_stats; he reads no table of
     students, requests, threads or messages directly, writes nothing, and never sees a psychological-support request
     (not the conversation, not its row in the report). Nobody but dean and admin can call the dean functions."""
-    if "dean" not in t:
-        return [("dev has a dean test account (run: python harness/add_dean.py --login test.dean --dev)", False)]
-    out = []
-    sa = acc["student_a"]["login"]
     rpc = lambda who, fn, body=None: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(who), body or {})  # noqa: E731
+    # 0043/0044: only the admin may count or remind students without courses (runs with or without a test dean)
+    out = [(f"{who} cannot send the course reminder",
+            rpc(who, "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": True})[0] >= 400)
+           for who in ("student_a", "advisor_a")]
+    c, cnt = rpc("admin", "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": False})
+    out.append(("admin previews the course reminder counts", c == 200 and isinstance(cnt, dict) and "students" in cnt))
+    if "dean" not in t:
+        return out + [("dev has a dean test account (run: python harness/add_dean.py --login test.dean --dev)", False)]
+    sa = acc["student_a"]["login"]
     post = lambda who, table, body: call(url, key, "POST", f"/rest/v1/{table}", t.get(who), body)[0]  # noqa: E731
     rng = {"p_from": "2000-01-01T00:00:00Z", "p_to": "2100-01-01T00:00:00Z"}
     c, ov = rpc("dean", "dean_overview")
@@ -197,12 +202,8 @@ def probes_dean(url, key, acc, t, q):
     out.append(("dean cannot add office hours", post("dean", "office_hours", {"staff_name": "Test Advisor A", "starts_at": "2099-01-01T08:00:00Z", "ends_at": "2099-01-01T09:00:00Z"}) >= 400))
     out.append(("dean cannot flag a student", post("dean", "student_flags", {"student_id": sa, "note": "x"}) >= 400))
     out.append(("dean cannot save a reply template", post("dean", "reply_templates", {"body": "x"}) >= 400))
-    # 0043: only the admin may count or remind students without courses
-    for who in ("student_a", "advisor_a", "dean"):
-        out.append((f"{who} cannot send the course reminder",
-                    rpc(who, "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": True})[0] >= 400))
-    c, cnt = rpc("admin", "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": False})
-    out.append(("admin previews the course reminder counts", c == 200 and isinstance(cnt, dict) and "students" in cnt))
+    out.append(("dean cannot send the course reminder",
+                rpc("dean", "admin_courses_reminder", {"p_title": "x", "p_body": "x", "p_send": True})[0] >= 400))
     c1, qid = rpc("student_a", "start_thread", {"p_subject": "rls_test dean", "p_body": "question for the dean probe"})
     c2, sid = rpc("student_a", "start_support", {"p_body": "rls_test dean support"})
     try:

@@ -231,7 +231,7 @@ const T = {
   remindDefaultBody: { ar: "لسه ماسجلتش المواد بتاعتك على مرشدي. ادخل دلوقتي واختار موادك عشان تقدر تبعت طلباتك.", en: "You have not registered your courses on Morshedy yet. Open it now and pick your courses so you can send requests." },
   remindSend: { ar: "ابعت التذكير", en: "Send reminder" },
   remindConfirm: { ar: "هيتبعت إشعار لكل الطلاب اللي الإشعارات شغالة عندهم", en: "A push goes to every student with notifications on" },
-  remindSent: { ar: "اتبعت لعدد", en: "Sent to" },
+  remindSent: { ar: "اتسجّل التذكير وبدأ الإرسال، عدد الطلاب:", en: "Reminder queued, sending now. Students:" },
   courseName: { ar: "اسم المادة", en: "Course name" },
   add: { ar: "إضافة", en: "Add" },
   confirmDeleteCourse: { ar: "حذف المادة من القائمة؟ الطلبات القديمة لن تتأثر.", en: "Remove this course from the list? Old requests are kept." },
