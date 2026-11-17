@@ -789,7 +789,26 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .report-kv th { font-weight: 600; color: #3a4351; } .report-kv td { font-weight: 800; }
 .report-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
 .report-foot { font-size: var(--fs-xs); color: #5a6577; text-align: center; border-top: 1px solid #e3e8f0; padding-top: var(--s2); }
-@media (max-width: 640px) { .report-two { grid-template-columns: 1fr; } }
+.report-page, .report-page section, .dean { min-width: 0; }
+/* mobile: the report fits the screen width (owner, 2026-11-16) - small type, names wrap, key/value rows stack */
+@media (max-width: 640px) {
+  .report-two { grid-template-columns: 1fr; }
+  .report-page { padding: var(--s3); gap: var(--s3); border-radius: var(--r-md); }
+  .report-head { gap: var(--s2); }
+  .report-head img { width: 36px; height: 36px; }
+  .report-head h2 { font-size: var(--fs-lg); }
+  .report-head p { font-size: var(--fs-xs); }
+  .report-page h3 { font-size: var(--fs-md); }
+  .report-kv { font-size: var(--fs-xs); }
+  .report-kv tr { display: grid; grid-template-columns: 1fr auto; }
+  .report-kv th, .report-kv td { padding: 5px 4px; }
+  .report-page .dean-table { font-size: var(--fs-xs); table-layout: fixed; }
+  .report-page .dean-table th, .report-page .dean-table td { padding: 5px 3px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .report-page .dean-table th:first-child { width: 18px; }
+  .report-page .dean-table th:nth-child(2) { width: 30%; }
+  .report-page .dean-table th { font-size: 10px; overflow-wrap: normal; hyphens: none; }
+  .stats-range label { flex: 1 1 140px; }
+}
 @media print {
   .tabbar, .no-print, .topbar, .install-prompt, .nav-credit { display: none !important; }
   .content, .content.full { padding: 0 !important; max-width: none !important; }
