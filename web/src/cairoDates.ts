@@ -8,11 +8,13 @@ export function semesterStart(d = new Date()) {
 }
 // Days are Cairo days (verifier S2): the range starts and ends at Cairo midnight, not UTC midnight, and the report
 // shows Cairo dates, so a request sent at 1 a.m. Cairo time counts on its own day. Summer time follows Intl.
-export const cairoDay = (d: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(d));
+const cairoDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" });
+const cairoHourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23" });
+export const cairoDay = (d: Date | string) => cairoDateFormat.format(new Date(d));
 export const today = () => cairoDay(new Date());
 export const nextDay = (d: string) => new Date(new Date(d + "T00:00:00Z").getTime() + 864e5).toISOString().slice(0, 10);
 const cairoOffset = (at: Date) =>      // hours ahead of UTC in Cairo at that instant (2 or 3)
-  (Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hourCycle: "h23" }).format(at)) - at.getUTCHours() + 24) % 24;
+  (Number(cairoHourFormat.format(at)) - at.getUTCHours() + 24) % 24;
 /** First instant of Cairo day d (YYYY-MM-DD), as UTC ISO. On a summer-time change day the day does not start at a
  *  plain 00:00 (spring: 00:00 is skipped; autumn: 23:00-24:00 of the day before repeats), so try the offsets of the
  *  day before and of the day itself and keep the earliest instant that already falls on day d in Cairo. */

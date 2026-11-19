@@ -1,36 +1,22 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bars } from "../admin/AdminStats";
 import AdminStats from "../admin/AdminStats";
-import { cairoStart, nextDay, semesterStart, today } from "../cairoDates";
+import { semesterStart, today } from "../cairoDates";
 import Icon from "../components/Icon";
 import { fmtDate, Key, useI18n } from "../i18n";
 import { kindOf } from "../kinds";
-import { getOverview, getStaff, getStats, Overview, pct, ranked, speed, StaffRow, Stats, topCourses } from "./data";
+import { hoursLabel, pct, ranked, speed, topCourses, useDeanSummary } from "./data";
 
 // Step 18 (owner, 2026-11-16): the dean dashboard, read-only. The admin sees the same page in a tab.
-export const hoursLabel = (h: number | null, t: (k: Key) => string) => (h === null ? "—" : `${h} ${t("hoursShort")}`);
-
 export default function DeanHome() {
   const { t, lang } = useI18n();
   const nav = useNavigate();
-  const [from, setFrom] = useState(semesterStart());
-  const [to, setTo] = useState(today());
-  const [ov, setOv] = useState<Overview | null>(null);
-  const [staff, setStaff] = useState<StaffRow[]>([]);
-  const [st, setSt] = useState<Stats | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  const [from, setFrom] = useState(() => semesterStart());
+  const [to, setTo] = useState(today);
   const [more, setMore] = useState(false);
-
-  async function load() {
-    setState("loading");
-    const a = cairoStart(from), b = cairoStart(nextDay(to));
-    const [o, s, x] = await Promise.all([getOverview(), getStaff(a, b), getStats(a, b)]);
-    if (o.error || s.error || x.error) return setState("error");
-    setOv(o.data as Overview); setStaff((s.data as StaffRow[]) ?? []); setSt(x.data as Stats);
-    setState("ok");
-  }
-  useEffect(() => { load(); }, [from, to]);
+  const { data, loading, error, retry } = useDeanSummary(from, to);
+  const { ov, staff = [], st } = data ?? {};
 
   const rows = ranked(staff);
   const tile = (k: Key, v: string | number, sub?: string, warn?: boolean) => (
@@ -47,9 +33,9 @@ export default function DeanHome() {
         <label>{t("statsFrom")}<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
         <label>{t("statsTo")}<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
       </div>
-      {state === "loading" && <div className="skeleton" style={{ height: 240 }} />}
-      {state === "error" && <div className="stack"><div className="error" role="alert">{t("error")}</div><button className="btn" onClick={load}>{t("retry")}</button></div>}
-      {state === "ok" && ov && st && (
+      {loading && <div className="skeleton" style={{ height: 240 }} />}
+      {error && <div className="stack"><div className="error" role="alert">{t("error")}</div><button className="btn" onClick={retry}>{t("retry")}</button></div>}
+      {ov && st && (
         <>
           <section className="stack">
             <h3>{t("deanStudents")}</h3>

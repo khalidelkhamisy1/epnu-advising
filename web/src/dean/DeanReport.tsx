@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cairoDay, cairoStart, nextDay, today } from "../cairoDates";
+import { cairoDay, cairoStart, today } from "../cairoDates";
 import Icon from "../components/Icon";
 import { fmtDate, useI18n } from "../i18n";
 import { kindOf } from "../kinds";
-import { hoursLabel } from "./DeanHome";
-import { getOverview, getStaff, getStats, Overview, pct, ranked, StaffRow, Stats, topCourses } from "./data";
+import { hoursLabel, pct, ranked, topCourses, useDeanSummary } from "./data";
 
 // Step 18: a one-page report for printing or "Save as PDF" from the browser. Default range: the last 7 Cairo days.
 const daysAgo = (n: number) => cairoDay(new Date(Date.now() - n * 864e5));
@@ -13,21 +12,10 @@ const daysAgo = (n: number) => cairoDay(new Date(Date.now() - n * 864e5));
 export default function DeanReport() {
   const { t, lang } = useI18n();
   const nav = useNavigate();
-  const [from, setFrom] = useState(daysAgo(6));
-  const [to, setTo] = useState(today());
-  const [ov, setOv] = useState<Overview | null>(null);
-  const [staff, setStaff] = useState<StaffRow[]>([]);
-  const [st, setSt] = useState<Stats | null>(null);
-  const [err, setErr] = useState(false);
-
-  useEffect(() => {
-    const a = cairoStart(from), b = cairoStart(nextDay(to));
-    setOv(null);
-    Promise.all([getOverview(), getStaff(a, b), getStats(a, b)]).then(([o, s, x]) => {
-      if (o.error || s.error || x.error) return setErr(true);
-      setOv(o.data as Overview); setStaff((s.data as StaffRow[]) ?? []); setSt(x.data as Stats);
-    });
-  }, [from, to]);
+  const [from, setFrom] = useState(() => daysAgo(6));
+  const [to, setTo] = useState(today);
+  const { data, loading, error } = useDeanSummary(from, to);
+  const { ov, staff = [], st } = data ?? {};
 
   const rows = ranked(staff);
   return (
@@ -40,8 +28,8 @@ export default function DeanReport() {
         </div>
         <button className="btn primary" onClick={() => window.print()} disabled={!ov}><Icon name="download" />{t("deanPrint")}</button>
       </div>
-      {err && <div className="error" role="alert">{t("error")}</div>}
-      {!ov && !err && <div className="skeleton" style={{ height: 300 }} />}
+      {error && <div className="error" role="alert">{t("error")}</div>}
+      {loading && <div className="skeleton" style={{ height: 300 }} />}
       {ov && st && (
         <article className="report-page">
           <header className="report-head">

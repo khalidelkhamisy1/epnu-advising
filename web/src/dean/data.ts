@@ -1,5 +1,8 @@
 // Step 18 (0041): data for the dean dashboard. Every number comes from a SECURITY DEFINER function that refuses
 // anyone who is not dean or admin; the browser never reads threads or messages of other people directly.
+import { useEffect, useState } from "react";
+import { cairoStart, nextDay } from "../cairoDates";
+import type { Key } from "../i18n";
 import { supabase } from "../supabase";
 
 export interface Overview {
@@ -29,11 +32,41 @@ export interface Stats {
   by_kind: Record<string, number>; by_course: CourseCount[];
 }
 
-export const getOverview = () => supabase.rpc("dean_overview");
 export const getStaff = (from: string, to: string) => supabase.rpc("dean_staff", { p_from: from, p_to: to });
-export const getStats = (from: string, to: string) => supabase.rpc("admin_stats", { p_from: from, p_to: to });
 export const getStaffThreads = (name: string) => supabase.rpc("dean_staff_threads", { p_staff: name });
 export const getThread = (id: number) => supabase.rpc("dean_thread", { p_id: id });
+
+type Summary = { ov: Overview; staff: StaffRow[]; st: Stats };
+
+export function useDeanSummary(from: string, to: string) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; data: Summary | null } | null>(null);
+  const key = `${from}/${to}/${attempt}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const a = cairoStart(from), b = cairoStart(nextDay(to));
+    setResult(null);
+    void Promise.all([
+      supabase.rpc("dean_overview").abortSignal(signal),
+      getStaff(a, b).abortSignal(signal),
+      supabase.rpc("admin_stats", { p_from: a, p_to: b }).abortSignal(signal),
+    ]).then(([o, s, x]) => {
+      if (signal.aborted) return;
+      const data = o.error || s.error || x.error || !o.data || !x.data
+        ? null
+        : { ov: o.data as Overview, staff: (s.data as StaffRow[]) ?? [], st: x.data as Stats };
+      setResult({ key, data });
+    });
+    return () => controller.abort();
+  }, [from, to, key]);
+
+  const current = result?.key === key ? result : null;
+  return { data: current?.data, loading: !current, error: current?.data === null, retry: () => setAttempt((n) => n + 1) };
+}
+
+export const hoursLabel = (h: number | null, t: (k: Key) => string) => (h === null ? "—" : `${h} ${t("hoursShort")}`);
 
 /** Reply speed band: fast = first reply within a day on average and nothing overdue; ok = within 48 h; slow = later or overdue. */
 export function speed(r: StaffRow): "fast" | "ok" | "slow" | "none" {

@@ -5,8 +5,7 @@ import Icon from "../components/Icon";
 import { StatusBadge } from "../components/Layout";
 import { fmtDate, useI18n } from "../i18n";
 import { kindOf } from "../kinds";
-import { hoursLabel } from "./DeanHome";
-import { getStaff, getStaffThreads, pct, speed, StaffRow, StaffThread } from "./data";
+import { getStaff, getStaffThreads, hoursLabel, pct, speed, StaffRow, StaffThread } from "./data";
 
 // Step 18: one staff member's work and conversations (never psychological support; the server leaves them out).
 export default function DeanStaff() {
