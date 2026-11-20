@@ -137,6 +137,7 @@ def probes(url, key, acc):
     out += probes_step28(url, key, acc, t, q)
     out += probes_absence_decisions(url, key, t, q)
     out += probes_overdue_clock(url, key, acc, t, q)
+    out += probes_soft_close(url, key, t, q)
     out += probes_dean(url, key, acc, t, q)
     return out
 
@@ -306,6 +307,52 @@ def probes_overdue_clock(url, key, acc, t, q):
                     and r2.get("waiting_since", "")[:19] == ms[1]["created_at"][:19]))
     finally:
         call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{t2}", t["admin"])
+    return out
+
+
+def probes_soft_close(url, key, t, q):
+    """0047: staff "Done" keeps later student messages out of the overdue clock; undo brings it back; the student closes
+    their own answered thread. Only through the two functions, only by the right people, only when answered."""
+    out = []
+    rpc = lambda who, fn, body: call(url, key, "POST", f"/rest/v1/rpc/{fn}", t[who], body)[0]  # noqa: E731
+    done = lambda who, tid, d=True: rpc(who, "mark_thread_done", {"p_thread_id": tid, "p_done": d})  # noqa: E731
+    shut = lambda who, tid: rpc(who, "student_close_thread", {"p_thread_id": tid})  # noqa: E731
+    msg = lambda who, tid, b: call(url, key, "POST", "/rest/v1/messages", t[who], {"thread_id": tid, "body": b})  # noqa: E731
+    row = lambda tid: (q("admin", f"threads?select=status,waiting_since,done_at,closed_by&id=eq.{tid}") or [{}])[0]  # noqa: E731
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test soft close", "p_body": "question"})
+    if c != 200:
+        return [("start a thread for the soft-close probes", False)]
+    ok = lambda code: code in (200, 204)  # noqa: E731
+    try:
+        out.append(("staff cannot mark an unanswered request done", done("advisor_a", tid) >= 400 and row(tid)["done_at"] is None))
+        out.append(("the student cannot close an unanswered request", shut("student_a", tid) >= 400 and row(tid)["status"] == "open"))
+        msg("advisor_a", tid, "reply")
+        # advisor_a2 shares student_a's group, so the unrelated advisor is advisor_a on student_b's answered thread
+        c2, other = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_b"], {"p_subject": "rls_test soft close b", "p_body": "q"})
+        if c2 == 200:
+            msg("admin", other, "reply")
+            out.append(("an unrelated advisor cannot mark it done", done("advisor_a", other) >= 400 and row(other)["done_at"] is None))
+            call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{other}", t["admin"])
+        else:
+            out.append(("start student_b's thread for the unrelated-advisor probe", False))
+        out.append(("the student cannot mark it done", done("student_a", tid) >= 400 and row(tid)["done_at"] is None))
+        out.append(("the group advisor marks it done", ok(done("advisor_a", tid)) and bool(row(tid)["done_at"])))
+        first = row(tid)["done_at"]
+        for who in ("student_a", "advisor_a", "admin"):
+            call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t[who], {"done_at": None})
+        out.append(("nobody writes done_at directly", row(tid)["done_at"] == first))
+        msg("student_a", tid, "thanks")
+        r = row(tid)
+        out.append(("a student message after Done does not start the clock", r["status"] == "answered" and r["waiting_since"] is None))
+        r_ok = ok(done("advisor_a", tid, False))
+        r = row(tid)
+        out.append(("undo opens it again and the clock starts", r_ok and r["status"] == "open" and bool(r["waiting_since"]) and r["done_at"] is None))
+        out.append(("another student cannot close it", shut("student_b", tid) >= 400))
+        msg("advisor_a", tid, "second reply")
+        out.append(("the student closes their answered request; closed_by is Student",
+                    ok(shut("student_a", tid)) and row(tid) | {"waiting_since": None} == {"status": "closed", "waiting_since": None, "done_at": None, "closed_by": "Student"}))
+    finally:
+        call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
     return out
 
 

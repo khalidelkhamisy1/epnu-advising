@@ -46,7 +46,8 @@ export interface Thread {
   last_sender?: string | null;
   routed?: boolean;                 // also reached course / attendance coordinators (0030)
   closed_at?: string | null;
-  closed_by?: string | null;
+  closed_by?: string | null;        // 'Student' when the student closed it (0047)
+  done_at?: string | null;          // staff marked it done: student messages no longer count as late (0047)
   students?: { name: string | null; group_code?: string } | null;
   unread?: boolean;
 }

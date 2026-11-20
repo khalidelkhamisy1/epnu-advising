@@ -17,7 +17,7 @@ interface CourseItem { course: string; exam_type: ExamType | null; exam_date: st
   issue: Issue | null; session_type: "lecture" | "section" | null; session_nos: number[] | null }
 
 /** A request as a conversation (WhatsApp is the bar): sticky header, folded request details, day-grouped bubbles,
- *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
+ *  sticky composer. Staff close or reopen (0016); staff mark "Done" and the student closes an answered thread (0047). Opening the thread marks it read. */
 export default function ThreadPage() {
   const { id } = useParams();
   return <ThreadConversation key={id} id={id} />;
@@ -112,6 +112,19 @@ function ThreadConversation({ id }: { id: string | undefined }) {
     setMenu(false);
     if (status === "closed" && !window.confirm(t("confirmEnd"))) return;
     const { error } = await supabase.from("threads").update({ status }).eq("id", Number(id));
+    if (error) setErr(t("error"));
+    await load();
+  }
+
+  // 0047: staff "Done" / undo, student "Solved, thanks"; both run on the server, which checks who and when
+  async function markDone(done: boolean) {
+    const { error } = await supabase.rpc("mark_thread_done", { p_thread_id: Number(id), p_done: done });
+    if (error) setErr(t("error"));
+    await load();
+  }
+  async function studentClose() {
+    if (!window.confirm(t("confirmSolved"))) return;
+    const { error } = await supabase.rpc("student_close_thread", { p_thread_id: Number(id) });
     if (error) setErr(t("error"));
     await load();
   }
@@ -259,13 +272,28 @@ function ThreadConversation({ id }: { id: string | undefined }) {
       {err && <div className="error" role="alert">{err}</div>}
       {canEnd && (
         <div className="end-bar">
-          <span className="hint">{t("endChatHint")}</span>
-          <button type="button" className="btn end-btn" onClick={() => setStatus("closed")}><Icon name="check" size={18} />{t("endChat")}</button>
+          <span className="hint">{t(thread.done_at ? "doneNote" : thread.status === "answered" ? "markDoneHint" : "endChatHint")}</span>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {thread.done_at
+              ? <button type="button" className="btn ghost small" onClick={() => markDone(false)}>{t("undoDone")}</button>
+              : thread.status === "answered" && <button type="button" className="btn end-btn" onClick={() => markDone(true)}><Icon name="check" size={18} />{t("markDone")}</button>}
+            <button type="button" className={thread.status === "answered" ? "btn ghost small" : "btn end-btn"} onClick={() => setStatus("closed")}>
+              {thread.status !== "answered" && <Icon name="check" size={18} />}{t("endChat")}</button>
+          </div>
         </div>
       )}
+      {isStudent && thread.status === "answered" && (
+        <div className="end-bar">
+          <span className="hint">{t("solvedHint")}</span>
+          <button type="button" className="btn end-btn" onClick={studentClose}><Icon name="check" size={18} />{t("solvedThanks")}</button>
+        </div>
+      )}
+      {isStudent && thread.done_at && thread.status !== "closed" && (
+        <p className="notice">{t("doneStudentNote")} <Link to="/new">{t("newRequest")}</Link></p>
+      )}
       {thread.status === "closed" ? (
-        <p className="closed-note notice">{isStudent ? t("closedByAdvisor") : t("closedNote")}
-          {thread.closed_by && <> · {t("closedBy")}: <bdi dir="ltr">{thread.closed_by}</bdi></>}</p>
+        <p className="closed-note notice">{!isStudent ? t("closedNote") : thread.closed_by === "Student" ? t("closedByYou") : t("closedByAdvisor")}
+          {thread.closed_by && <> · {t("closedBy")}: <bdi dir="ltr">{thread.closed_by === "Student" ? t("student") : thread.closed_by}</bdi></>}</p>
       ) : (
         <form onSubmit={send} className="composer">
           {!isStudent && <SavedReplies draft={body} onPick={(x) => setBody((b) => (b.trim() ? `${b.trim()}

@@ -207,3 +207,15 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     only after "Yes, send it"; "Go back and edit" keeps everything they chose and typed.
   - **Non-goals:** server or schema changes, staff replies, editing a request after sending.
   - **Acceptance:** build passes; gate 0; the sheet opens on each form and nothing is sent until the student confirms.
+
+- [ ] **21. "Done" for staff and "Solved, thanks" for the student** (owner, 2026-11-20)
+  - **Deliverable:** on an answered conversation the involved staff member presses "Done": the thread stays writable,
+    but a later student message keeps it answered, so it never starts the overdue clock; the student sees "your advisor
+    marked this done, send a new request for anything new"; staff can undo (the clock starts from the undo if the
+    student wrote last). The student gets "Solved, thanks" on an answered conversation, which closes it (closed by Student).
+  - **Non-goals:** changes to "End conversation", the overdue thresholds, reminders, retention or the dean pages.
+  - **Acceptance:** 0047 on dev; rls_test passes with the soft-close probes (who may, when, no direct write, clock
+    behaviour, student close); build and gate pass.
+  - **Needs approval:** apply 0047 to dev and run the probes, then live before the push.
+  - **Dev 2026-11-20:** 0047 on dev (owner approved); rls_test 354/354, build and gate pass.
+    0047 applied to LIVE before the push (owner approved 2026-11-20). Not yet tried by hand on the site.
