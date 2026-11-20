@@ -7,6 +7,7 @@ import { I18nProvider, useI18n } from "./i18n";
 import Nav from "./components/Nav";
 import RequireNotifications from "./components/RequireNotifications";
 import RequireCourses from "./components/RequireCourses";
+import WhatsNew from "./components/WhatsNew";
 import AdvisorInbox from "./pages/AdvisorInbox";
 import FirstLogin from "./pages/FirstLogin";
 import Login from "./pages/Login";
@@ -123,6 +124,7 @@ function Main() {
   return (
     <Shell>
       <Nav />
+      {!student && <WhatsNew />}
       <Suspense fallback={<div className="skeleton" style={{ height: 180 }} aria-busy="true" />}>
       <Routes>
         <Route path="/" element={student ? <StudentHome /> : <AdvisorInbox />} />

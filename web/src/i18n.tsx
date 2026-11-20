@@ -99,6 +99,17 @@ const T = {
   solvedThanks: { ar: "اتحلت، شكرًا", en: "Solved, thanks" },
   solvedHint: { ar: "طلبك اتحل؟ اقفل المحادثة.", en: "All sorted? Close the conversation." },
   confirmSolved: { ar: "تقفل المحادثة؟ مش هتقدر تكتب فيها تاني، وهتتمسح بكرة.", en: "Close this conversation? You cannot write here again and it is deleted tomorrow." },
+  // what's new for staff (2026-11-20)
+  newsTitle: { ar: "جديد في مرشدي", en: "New in Morshedy" },
+  newsForwardTitle: { ar: "حوّل الطلب", en: "Forward a request" },
+  newsForwardBody: { ar: "لو طلب متأخر أو الطالب بعته لمكان غلط: افتح الطلب ودوس «حوّل الطلب»، اختار المادة وتروح لمنسق المادة ولا الغياب ولا السكاشن. الطلب يروح له هو بس، ويتحسب عليه في الإحصائيات مش عليك.", en: "A request waited too long or went to the wrong place? Open it, press Forward, pick the course and the course, attendance or section coordinator. Only they get it, and it counts for them, not you." },
+  newsDoneTitle: { ar: "زرار «خلصت»", en: "The Done button" },
+  newsDoneBody: { ar: "بعد ما ترد دوس «خلصت»: المحادثة تفضل مفتوحة للطالب، بس لو كتب «شكرًا» أو أي حاجة بعدها مش هتتحسب عليك تأخير.", en: "After you reply, press Done: the student can still write, but a later \"thanks\" never counts as late for you." },
+  newsSolvedTitle: { ar: "الطالب يقفل بنفسه", en: "Students close it themselves" },
+  newsSolvedBody: { ar: "الطالب بقى عنده زرار «اتحلت، شكرًا» تحت ردك، يقفل بيه المحادثة من غير ما يبعت رسالة تفتحها تاني.", en: "Students now get \"Solved, thanks\" under your reply, which closes the conversation without a new message." },
+  newsConfirmTitle: { ar: "تأكيد قبل الإرسال", en: "Confirm before sending" },
+  newsConfirmBody: { ar: "الطالب بيشوف المادة اللي اختارها وكلامه قبل ما يبعت، فالطلبات اللي على مادة غلط هتقل.", en: "Students see the course they picked and their text before sending, so fewer requests land on the wrong course." },
+  newsOk: { ar: "تمام، فهمت", en: "Got it" },
   // 0048: forward a request
   forward: { ar: "حوّل الطلب", en: "Forward" },
   forwardTitle: { ar: "تحويل الطلب", en: "Forward this request" },
