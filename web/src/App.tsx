@@ -124,7 +124,7 @@ function Main() {
   return (
     <Shell>
       <Nav />
-      {!student && <WhatsNew />}
+      <WhatsNew student={student} />
       <Suspense fallback={<div className="skeleton" style={{ height: 180 }} aria-busy="true" />}>
       <Routes>
         <Route path="/" element={student ? <StudentHome /> : <AdvisorInbox />} />
