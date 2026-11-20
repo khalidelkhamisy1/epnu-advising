@@ -4,6 +4,7 @@ import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import { COMMENT_LABEL, CourseKind } from "../kinds";
 import Icon from "./Icon";
+import { useConfirmSend } from "./ConfirmSend";
 
 type SessionType = "lecture" | "section" | "lab";
 interface Row { course: string; type: SessionType; weeks: number[] }   // several weeks per course (owner, 2026-11-13)
@@ -20,6 +21,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
   const blank = (c: string): Row => ({ course: c, type: "lecture", weeks: [] });
 
   useEffect(() => {
@@ -45,6 +47,10 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (new Set(items.map((x) => `${x.course}|${x.type}|${x.week}`)).size !== items.length) return setErr(t("duplicateRow"));
       if (items.length > 30) return setErr(t("tooManyAbsences"));
     } else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
+    const lines = rows.map((r) => kind === "absence"
+      ? [r.course, t(r.type === "section" ? "sectionType" : (r.type as Key)), t("absenceWeeks"), r.weeks.join(", ")]
+      : [r.course]);
+    if (!(await confirmSend({ lines, body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     const { data, error } = kind === "absence"
@@ -110,6 +116,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       </label>
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }

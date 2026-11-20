@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import Icon from "./Icon";
+import { useConfirmSend } from "./ConfirmSend";
 
 // Psychological support (0025, owner 2026-11-14): a calm, private first step. Reaches the group's advisors only.
 // The optional topic and the preferred way to talk go into the first message, so the advisor sees them at once.
@@ -15,6 +16,7 @@ export default function SupportForm({ onSent }: { onSent: (id?: number) => void 
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -23,6 +25,7 @@ export default function SupportForm({ onSent }: { onSent: (id?: number) => void 
       topic && `${t("supportTopicLine")}: ${t(topic)}`,
       `${t("supportWayLine")}: ${t(way === "chat" ? "supportWayChat" : "supportWayMeet")}`,
     ].filter(Boolean).join("\n");
+    if (!(await confirmSend({ lines: head.split("\n").map((l) => [l]), body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_support", { p_body: `${head}\n\n${body.trim()}` });
@@ -55,6 +58,7 @@ export default function SupportForm({ onSent }: { onSent: (id?: number) => void 
       </div>
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }

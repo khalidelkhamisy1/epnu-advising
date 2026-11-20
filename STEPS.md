@@ -200,3 +200,10 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** apply the migration to dev and run write probes, then apply to live before any production deployment. Dev and its probes approved by the owner on 2026-11-19.
   - **Done 2026-11-20:** 0045 on dev; rls_test 344/344 (10 absence-decision probes, dean included); build and gate pass.
     0045 applied to LIVE before the push (owner approved 2026-11-20).
+
+- [ ] **20. Confirm before a student sends a request** (owner, 2026-11-20)
+  - **Deliverable:** every student request form (question, absence, withdrawal, exam excuse, exam clash, course issue,
+    psychological support) shows a confirm sheet with what the student picked (course lines) and their text, and sends
+    only after "Yes, send it"; "Go back and edit" keeps everything they chose and typed.
+  - **Non-goals:** server or schema changes, staff replies, editing a request after sending.
+  - **Acceptance:** build passes; gate 0; the sheet opens on each form and nothing is sent until the student confirms.

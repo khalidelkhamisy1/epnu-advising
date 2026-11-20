@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import Icon from "./Icon";
+import { useConfirmSend } from "./ConfirmSend";
 
 // Exam excuse (0023, owner 2026-11-13): per course the exam type and date; one reason for the request.
 // Medical: the form only tells the student what the report must include (official Republic-eagle stamp).
@@ -26,6 +27,7 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
   const min = shift(-180), max = shift(60);
 
   useEffect(() => {
@@ -50,6 +52,8 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
     if (new Set(rows.map((r) => `${r.course}|${r.type}`)).size !== rows.length) return setErr(t("examRowRepeated"));
     if (!reason) return setErr(t("excuseReasonPick"));
     if (!body.trim()) return setErr(t(reason === "other" ? "otherReasonNeeded" : "medicalDetailsNeeded"));
+    const lines = rows.map((r) => [r.course, t(EXAM_TYPES.find((x) => x.k === r.type)!.label), r.date]);
+    if (!(await confirmSend({ lines, body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_exam_excuse", {
@@ -137,6 +141,7 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
       )}
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }

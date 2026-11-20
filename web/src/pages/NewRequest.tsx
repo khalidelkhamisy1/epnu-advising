@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
+import { useConfirmSend } from "../components/ConfirmSend";
 import ExamClashForm from "../components/ExamClashForm";
 import CourseIssueForm from "../components/CourseIssueForm";
 import ExamExcuseForm from "../components/ExamExcuseForm";
@@ -71,9 +72,11 @@ function QuestionForm({ onSent }: { onSent: (id?: number) => void }) {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!subject.trim() || !body.trim()) return;
+    if (!(await confirmSend({ lines: [[subject.trim()]], body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     // one transaction on the server (0006_start_thread): thread and first message, or neither
@@ -88,6 +91,7 @@ function QuestionForm({ onSent }: { onSent: (id?: number) => void }) {
       <label>{t("message")}<textarea value={body} maxLength={5000} rows={6} onChange={(e) => setBody(e.target.value)} required dir="auto" /></label>
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }

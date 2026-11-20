@@ -613,6 +613,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-hei
 .install-sheet h2 { font-size: var(--fs-lg); margin: 0; }
 .install-sheet p { margin: 0; }
 .install-sheet .notice { text-align: start; width: 100%; }
+/* confirm before a student sends a request (owner, 2026-11-20) */
+.confirm-sheet { max-height: 90vh; overflow-y: auto; text-align: start; }
+.confirm-block { width: 100%; display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border-radius: var(--r-md); padding: var(--s3); }
+.confirm-block ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 2px; }
+.confirm-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
 .install-actions { width: 100%; display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
 @media (min-width: 960px) { .sheet-backdrop { align-items: center; } .install-sheet { border-radius: var(--r-lg); } }
 

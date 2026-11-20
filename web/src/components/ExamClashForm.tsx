@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import { EXAM_TYPES, ExamType } from "./ExamExcuseForm";
 import Icon from "./Icon";
+import { useConfirmSend } from "./ConfirmSend";
 
 // Exam clash (0024, owner 2026-11-13): several clash cards in one request. Each card = two of the student's
 // registered courses whose exams fall at the same time, with the exam type and the date (like the exam excuse).
@@ -20,6 +21,7 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
   const min = shift(-180), max = shift(180);
 
   useEffect(() => {
@@ -38,6 +40,8 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
     const key = (c: Card) => [[c.a, c.b].sort().join("|"), c.type, c.date].join("|");
     if (new Set(cards.map(key)).size !== cards.length) return setErr(t("clashRepeated"));
     if (!body.trim()) return;
+    const lines = cards.map((c) => [c.a, c.b, t(EXAM_TYPES.find((x) => x.k === c.type)!.label), c.date]);
+    if (!(await confirmSend({ lines, body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_exam_clash", {
@@ -100,6 +104,7 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
       </label>
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }

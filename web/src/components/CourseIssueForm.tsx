@@ -4,6 +4,7 @@ import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import { EXAM_TYPES, ExamType } from "./ExamExcuseForm";
 import Icon, { IconName } from "./Icon";
+import { useConfirmSend } from "./ConfirmSend";
 
 // Course problem (0028, owner 2026-11-14): one registered course, one problem. Reaches the group's advisors and the
 // course coordinator. Missing content / explanation: lecture or section and its number. Exam: the exam type.
@@ -30,6 +31,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [confirmSend, confirmSheet] = useConfirmSend();
   const needsSession = issue === "missing_content" || issue === "explanation";
 
   useEffect(() => {
@@ -46,6 +48,8 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
     if (!issue) return setErr(t("issuePick"));
     if (needsSession && !nos.length) return setErr(t("issueNumberPick"));
     if (!body.trim()) return setErr(t("issueBodyNeeded"));
+    const what = t(ISSUES.find((x) => x.k === issue)!.label);
+    if (!(await confirmSend({ lines: [[course, what]], body: body.trim() }))) return;
     setBusy(true);
     setErr("");
     const { data, error } = await supabase.rpc("start_course_issue", {
@@ -121,6 +125,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
       )}
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky-actions"><button className="btn primary lg block" disabled={busy}><Icon name="send" />{t("sendRequest")}</button></div>
+      {confirmSheet}
     </form>
   );
 }
