@@ -1,0 +1,20 @@
+{
+ "id": "E012",
+ "date": "2026-11-20",
+ "title": "speed: unindexed FK on a growing table, unbounded list, select *, query per row",
+ "origin": "speed-kit audit 2026-11-20 (14 unindexed FKs, confirmed by the Supabase performance advisor)",
+ "cmd": [
+  "python",
+  "harness/speed_check.py",
+  "{case_dir}"
+ ],
+ "exit": 0,
+ "expect": [
+  "fk_no_index: items.widget_id",
+  "(table grows)",
+  "list_no_limit: items",
+  "select_star: items",
+  "query_in_loop",
+  "SPEED: 4 advisory finding(s)"
+ ]
+}

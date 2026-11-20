@@ -62,6 +62,14 @@ def main(files):
     print(f"[5] lesson line for {today}: {'PASS' if ok else 'MISSING (add `lesson | <date> | step N | <lesson or none>`)'}")
     fails += [] if ok else ["lesson"]
 
+    if any(r.startswith(("web/", "supabase/")) for r in rels):   # speed-kit: advisory, never fails the step
+        try:
+            import speed_check
+            mine = [f for f in speed_check.run(ROOT) if f.split(":")[0] in rels]
+            print(f"[6] speed (advisory): {len(mine)} finding(s) in changed files" + "".join("\n    " + f for f in mine))
+        except Exception as e:
+            print(f"[6] speed (advisory): skipped {e!r}")
+
     print("STEP-DONE: " + ("PASS - now run the verifier (VERIFIER.md)" if not fails else "FAIL: " + ", ".join(fails)))
     return 1 if fails else 0
 
