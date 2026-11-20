@@ -233,3 +233,14 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** apply 0048 to dev and run the probes, then live before the push.
   - **Dev 2026-11-20:** 0048 on dev (owner approved); rls_test 365/365, build and gate pass.
     0048 applied to LIVE before the push (owner approved 2026-11-20). Not yet tried by hand on the site.
+
+- [ ] **23. The student edits or deletes a request** (owner, 2026-11-20)
+  - **Deliverable:** until a staff member replies, the student's request page shows "Edit request" and "Delete request".
+    Edit opens the same form filled with what they sent (courses, type, weeks, dates, reason, text); sending creates the
+    new request (routed by its new course) and deletes the old one. Delete removes it after a confirm. A deleted request
+    leaves the statistics (request_log row removed).
+  - **Non-goals:** editing after a staff reply, editing old regrade requests (delete only), staff editing student text.
+  - **Acceptance:** 0049 on dev; rls_test passes with the student-delete probes; build and gate pass.
+  - **Needs approval:** apply 0049 to dev and run the probes, then live before the push.
+  - **2026-11-20:** 0049 on dev, rls_test 370/370, build and gate pass; 0049 on LIVE before the push (owner: "apply and push").
+    Not yet tried by hand on the site.

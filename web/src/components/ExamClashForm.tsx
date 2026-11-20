@@ -5,6 +5,7 @@ import { supabase } from "../supabase";
 import { EXAM_TYPES, ExamType } from "./ExamExcuseForm";
 import Icon from "./Icon";
 import { useConfirmSend } from "./ConfirmSend";
+import type { Draft } from "../draft";
 
 // Exam clash (0024, owner 2026-11-13): several clash cards in one request. Each card = two of the student's
 // registered courses whose exams fall at the same time, with the exam type and the date (like the exam excuse).
@@ -14,11 +15,11 @@ const iso = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo
 const shift = (days: number) => iso(new Date(Date.now() + days * 864e5));
 const blank = (): Card => ({ a: "", b: "", type: "midterm", date: "" });
 
-export default function ExamClashForm({ onSent }: { onSent: (id?: number) => void }) {
+export default function ExamClashForm({ onSent, initial }: { onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
   const [courses, setCourses] = useState<string[] | null>(null);
-  const [cards, setCards] = useState<Card[]>([blank()]);
-  const [body, setBody] = useState("");
+  const [cards, setCards] = useState<Card[]>(initial?.clash?.length ? initial.clash : [blank()]);   // editing (0049)
+  const [body, setBody] = useState(initial?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();

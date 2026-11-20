@@ -6,7 +6,8 @@ import { ISSUES, Issue } from "../components/CourseIssueForm";
 import { EXAM_TYPES, ExamType } from "../components/ExamExcuseForm";
 import SavedReplies from "../components/SavedReplies";
 import ForwardSheet from "../components/ForwardSheet";
-import { kindOf } from "../kinds";
+import { kindOf, NEW_KINDS } from "../kinds";
+import type { Draft } from "../draft";
 import { useAuth } from "../auth";
 import { fmtTime, Key, TZ, useI18n } from "../i18n";
 import { Message, myGroupCodes, supabase, Thread } from "../supabase";
@@ -124,6 +125,37 @@ function ThreadConversation({ id }: { id: string | undefined }) {
     if (error) setErr(t("error"));
     await load();
   }
+  // 0049: the student edits (same form, filled in; sending replaces this request) or deletes it, before any staff reply
+  async function deleteMine() {
+    if (!window.confirm(t("confirmDeleteMine"))) return;
+    const { error } = await supabase.rpc("student_delete_thread", { p_thread_id: Number(id) });
+    if (error) { setErr(t("error")); return load(); }
+    nav("/requests", { replace: true });
+  }
+  function editMine() {
+    if (!thread) return;
+    const first = msgs.find((m) => !m.sender_role)?.body ?? "";
+    const body = thread.kind === "support" && first.includes("\n\n") ? first.slice(first.indexOf("\n\n") + 2) : first;
+    const byRow = new Map<string, { course: string; type: AbsenceItem["session_type"]; weeks: number[] }>();
+    absence.forEach((a) => {
+      const k = `${a.course}|${a.session_type}`;
+      const r = byRow.get(k) ?? { course: a.course, type: a.session_type, weeks: [] };
+      r.weeks.push(a.week);
+      byRow.set(k, r);
+    });
+    const draft: Draft = {
+      replaces: thread.id, body, subject: thread.kind ? undefined : thread.subject,
+      absence: [...byRow.values()].map((r) => ({ ...r, weeks: r.weeks.sort((a, b) => a - b) })),
+      courses: regrade,
+      excuse: excuse.filter((x) => !x.clash_group).map((x) => ({ course: x.course, type: x.exam_type!, date: x.exam_date ?? "" })),
+      reason: thread.excuse_reason ?? undefined,
+      clash: clashCards.map(([, two]) => ({ a: two[0].course, b: two[1]?.course ?? "", type: two[0].exam_type!, date: two[0].exam_date ?? "" })),
+      issue: issue ? { course: issue.course, issue: issue.issue!, session: (issue.session_type as "lecture" | "section") ?? undefined,
+                       nos: issue.session_nos ?? undefined, exam: issue.exam_type ?? undefined } : undefined,
+    };
+    nav(`/new/${thread.kind ?? "question"}`, { state: { draft } });
+  }
+
   async function studentClose() {
     if (!window.confirm(t("confirmSolved"))) return;
     const { error } = await supabase.rpc("student_close_thread", { p_thread_id: Number(id) });
@@ -296,6 +328,16 @@ function ThreadConversation({ id }: { id: string | undefined }) {
               : thread.status === "answered" && <button type="button" className="btn end-btn" onClick={() => markDone(true)}><Icon name="check" size={18} />{t("markDone")}</button>}
             <button type="button" className={thread.status === "answered" ? "btn ghost small" : "btn end-btn"} onClick={() => setStatus("closed")}>
               {thread.status !== "answered" && <Icon name="check" size={18} />}{t("endChat")}</button>
+          </div>
+        </div>
+      )}
+      {isStudent && thread.status !== "closed" && !msgs.some((m) => m.sender_role) && (
+        <div className="end-bar">
+          <span className="hint">{t("editHint")}</span>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {NEW_KINDS.some((x) => x.k === (thread.kind ?? "question")) &&
+              <button type="button" className="btn ghost small" onClick={editMine}><Icon name="regrade" size={18} />{t("editRequest")}</button>}
+            <button type="button" className="btn ghost small danger" onClick={deleteMine}><Icon name="trash" size={18} />{t("deleteRequest")}</button>
           </div>
         </div>
       )}

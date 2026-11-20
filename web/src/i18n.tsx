@@ -99,6 +99,12 @@ const T = {
   solvedThanks: { ar: "اتحلت، شكرًا", en: "Solved, thanks" },
   solvedHint: { ar: "طلبك اتحل؟ اقفل المحادثة.", en: "All sorted? Close the conversation." },
   confirmSolved: { ar: "تقفل المحادثة؟ مش هتقدر تكتب فيها تاني، وهتتمسح بكرة.", en: "Close this conversation? You cannot write here again and it is deleted tomorrow." },
+  // 0049: the student edits or deletes a request before any staff reply
+  editHint: { ar: "لسه محدش رد؟ تقدر تعدّل طلبك أو تمسحه.", en: "No reply yet? You can edit or delete your request." },
+  editRequest: { ar: "عدّل الطلب", en: "Edit request" },
+  deleteRequest: { ar: "امسح الطلب", en: "Delete request" },
+  confirmDeleteMine: { ar: "تمسح الطلب ده نهائي؟ مش هيوصل لحد.", en: "Delete this request for good? Nobody will get it." },
+  editingNote: { ar: "بتعدّل طلبك: لما تبعت، الطلب الجديد هيتبعت والقديم هيتمسح.", en: "Editing: when you send, the new request goes and the old one is deleted." },
   // what's new for staff (2026-11-20)
   newsTitle: { ar: "جديد في مرشدي", en: "New in Morshedy" },
   newsForwardTitle: { ar: "حوّل الطلب", en: "Forward a request" },

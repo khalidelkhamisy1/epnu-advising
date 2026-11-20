@@ -5,6 +5,7 @@ import { supabase } from "../supabase";
 import { EXAM_TYPES, ExamType } from "./ExamExcuseForm";
 import Icon, { IconName } from "./Icon";
 import { useConfirmSend } from "./ConfirmSend";
+import type { Draft } from "../draft";
 
 // Course problem (0028, owner 2026-11-14): one registered course, one problem. Reaches the group's advisors and the
 // course coordinator. Missing content / explanation: lecture or section and its number. Exam: the exam type.
@@ -19,16 +20,17 @@ export const ISSUES: { k: Issue; icon: IconName; label: Key; desc: Key; body: Ke
 type Session = "lecture" | "section";
 const NUMBERS = Array.from({ length: 15 }, (_, i) => i + 1);   // same grid as the absence weeks (0029: several at once)
 
-export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => void }) {
+export default function CourseIssueForm({ onSent, initial }: { onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
+  const prev = initial?.issue;                 // editing (0049)
   const [courses, setCourses] = useState<string[] | null>(null);
   const [course, setCourse] = useState("");
-  const [issue, setIssue] = useState<Issue | null>(null);
-  const [session, setSession] = useState<Session>("lecture");
-  const [nos, setNos] = useState<number[]>([]);
+  const [issue, setIssue] = useState<Issue | null>((prev?.issue as Issue) ?? null);
+  const [session, setSession] = useState<Session>(prev?.session ?? "lecture");
+  const [nos, setNos] = useState<number[]>(prev?.nos ?? []);
   const toggleNo = (n: number) => setNos((xs) => (xs.includes(n) ? xs.filter((x) => x !== n) : [...xs, n].sort((a, b) => a - b)));
-  const [exam, setExam] = useState<ExamType>("midterm");
-  const [body, setBody] = useState("");
+  const [exam, setExam] = useState<ExamType>(prev?.exam ?? "midterm");
+  const [body, setBody] = useState(initial?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();
@@ -39,7 +41,7 @@ export default function CourseIssueForm({ onSent }: { onSent: (id?: number) => v
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setCourse(names[0] ?? "");
+      setCourse(prev && names.includes(prev.course) ? prev.course : names[0] ?? "");
     });
   }, []);
 

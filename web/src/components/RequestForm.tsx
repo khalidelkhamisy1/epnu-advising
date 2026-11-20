@@ -5,6 +5,7 @@ import { supabase } from "../supabase";
 import { COMMENT_LABEL, CourseKind } from "../kinds";
 import Icon from "./Icon";
 import { useConfirmSend } from "./ConfirmSend";
+import type { Draft } from "../draft";
 
 type SessionType = "lecture" | "section" | "lab";
 interface Row { course: string; type: SessionType; weeks: number[] }   // several weeks per course (owner, 2026-11-13)
@@ -14,11 +15,11 @@ const TYPES: SessionType[] = ["lecture", "section", "lab"];
 /** Absence (course + type + week rows) or a plain course request (withdrawal; old regrade): course rows.
  *  Exam excuse and exam clash have their own forms (ExamExcuseForm, ExamClashForm).
  *  + one comment -> one thread. Courses are the student's registered ones (0013); the server checks them again. */
-export default function RequestForm({ kind, onSent }: { kind: "absence" | CourseKind; onSent: (id?: number) => void }) {
+export default function RequestForm({ kind, onSent, initial }: { kind: "absence" | CourseKind; onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
   const [courses, setCourses] = useState<string[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initial?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();
@@ -29,7 +30,11 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setRows(names.length ? [blank(names[0])] : []);
+      // editing (0049): the rows the student sent, for courses still registered
+      const prev: Row[] = kind === "absence"
+        ? (initial?.absence ?? []).filter((r) => names.includes(r.course)).map((r) => ({ ...r }))
+        : (initial?.courses ?? []).filter((c) => names.includes(c)).map(blank);
+      setRows(prev.length ? prev : names.length ? [blank(names[0])] : []);
     });
   }, [kind]);
 

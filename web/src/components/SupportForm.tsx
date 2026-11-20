@@ -3,17 +3,18 @@ import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import Icon from "./Icon";
 import { useConfirmSend } from "./ConfirmSend";
+import type { Draft } from "../draft";
 
 // Psychological support (0025, owner 2026-11-14): a calm, private first step. Reaches the group's advisors only.
 // The optional topic and the preferred way to talk go into the first message, so the advisor sees them at once.
 const TOPICS: Key[] = ["supportTopicStudy", "supportTopicAnxiety", "supportTopicPersonal", "supportTopicOther"];
 type Way = "chat" | "meet";
 
-export default function SupportForm({ onSent }: { onSent: (id?: number) => void }) {
+export default function SupportForm({ onSent, initial }: { onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
   const [topic, setTopic] = useState<Key | null>(null);
   const [way, setWay] = useState<Way>("chat");
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initial?.body ?? "");   // editing (0049): the text without the topic / way lines
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();

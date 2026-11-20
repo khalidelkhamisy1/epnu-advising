@@ -4,6 +4,7 @@ import { Key, useI18n } from "../i18n";
 import { supabase } from "../supabase";
 import Icon from "./Icon";
 import { useConfirmSend } from "./ConfirmSend";
+import type { Draft } from "../draft";
 
 // Exam excuse (0023, owner 2026-11-13): per course the exam type and date; one reason for the request.
 // Medical: the form only tells the student what the report must include (official Republic-eagle stamp).
@@ -19,12 +20,12 @@ interface Row { course: string; type: ExamType; date: string }
 const iso = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 const shift = (days: number) => iso(new Date(Date.now() + days * 864e5));
 
-export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => void }) {
+export default function ExamExcuseForm({ onSent, initial }: { onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
   const [courses, setCourses] = useState<string[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [reason, setReason] = useState<Reason | null>(null);
-  const [body, setBody] = useState("");
+  const [reason, setReason] = useState<Reason | null>(initial?.reason ?? null);
+  const [body, setBody] = useState(initial?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();
@@ -35,7 +36,8 @@ export default function ExamExcuseForm({ onSent }: { onSent: (id?: number) => vo
       if (error) return setErr(t("error"));
       const names = (data ?? []).map((r: any) => r.courses?.name as string).filter(Boolean).sort();
       setCourses(names);
-      setRows([{ course: "", type: "midterm", date: "" }]);
+      const prev = (initial?.excuse ?? []).filter((r) => names.includes(r.course));   // editing (0049)
+      setRows(prev.length ? prev : [{ course: "", type: "midterm", date: "" }]);
     });
   }, []);
 

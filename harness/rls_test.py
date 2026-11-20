@@ -139,6 +139,7 @@ def probes(url, key, acc):
     out += probes_overdue_clock(url, key, acc, t, q)
     out += probes_soft_close(url, key, t, q)
     out += probes_forward(url, key, t, q)
+    out += probes_student_delete(url, key, t, q)
     out += probes_dean(url, key, acc, t, q)
     return out
 
@@ -395,6 +396,32 @@ def probes_forward(url, key, t, q):
                     and q("student_a", f"messages?select=sender_role&thread_id=eq.{tid}&sender_role=not.is.null") == [{"sender_role": "section"}]))
     finally:
         for x in (tid, other):
+            call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{x}", t["admin"])
+    return out
+
+
+def probes_student_delete(url, key, t, q):
+    """0049: the student deletes their own request before any staff reply; it leaves request_log too."""
+    out = []
+    dele = lambda who, tid: call(url, key, "POST", "/rest/v1/rpc/student_delete_thread", t[who], {"p_thread_id": tid})[0]  # noqa: E731
+    exists = lambda tid: len(q("admin", f"threads?select=id&id=eq.{tid}")) == 1  # noqa: E731
+    start = lambda: call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test delete", "p_body": "q"})  # noqa: E731
+    c1, a = start()
+    c2, b = start()
+    if c1 != 200 or c2 != 200:
+        return [("start threads for the student-delete probes", False)]
+    try:
+        out.append(("another student cannot delete it", dele("student_b", a) >= 400 and exists(a)))
+        out.append(("staff cannot use the student delete", dele("advisor_a", a) >= 400 and exists(a)))
+        out.append(("the student deletes their unanswered request; the log row goes too",
+                    dele("student_a", a) in (200, 204) and not exists(a)
+                    and q("admin", f"request_log?select=thread_id&thread_id=eq.{a}") == []))
+        call(url, key, "POST", "/rest/v1/messages", t["advisor_a"], {"thread_id": b, "body": "reply"})
+        out.append(("after a staff reply the student cannot delete it", dele("student_a", b) >= 400 and exists(b)))
+        out.append(("the student still cannot delete threads directly",
+                    call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{b}&select=id", t["student_a"])[1] in ([], None) and exists(b)))
+    finally:
+        for x in (a, b):
             call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{x}", t["admin"])
     return out
 

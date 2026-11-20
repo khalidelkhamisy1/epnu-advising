@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import type { Draft } from "../draft";
 import Icon from "../components/Icon";
 import { useConfirmSend } from "../components/ConfirmSend";
 import ExamClashForm from "../components/ExamClashForm";
@@ -27,7 +28,12 @@ export default function NewRequest() {
       .then(({ count, error }) => setHasCourses(error ? true : !!count));
   }, [k]);
 
-  const sent = (id?: number) => nav(id ? `/thread/${id}` : "/requests", { replace: true, state: { sent: true } });
+  // editing (0049): the form opens with what the student sent; after the new request goes, the old one is deleted
+  const draft = (useLocation().state as { draft?: Draft } | null)?.draft;
+  const sent = async (id?: number) => {
+    if (draft) await supabase.rpc("student_delete_thread", { p_thread_id: draft.replaces });   // refused once staff replied: then it stays
+    nav(id ? `/thread/${id}` : "/requests", { replace: true, state: { sent: true } });
+  };
   const back = <Link to={k ? "/new" : "/"} className="icon-btn" aria-label={t("back")}><Icon name="back" className="back-ico" /></Link>;
 
   if (!k)
@@ -51,25 +57,26 @@ export default function NewRequest() {
   return (
     <div className="page">
       <div className="page-head">{back}<h1>{t(label)}</h1></div>
-      {k === "question" ? <QuestionForm onSent={sent} />
-        : k === "support" ? <SupportForm onSent={sent} />
+      {draft && <p className="notice" role="note"><Icon name="regrade" size={16} /> {t("editingNote")}</p>}
+      {k === "question" ? <QuestionForm onSent={sent} initial={draft} />
+        : k === "support" ? <SupportForm onSent={sent} initial={draft} />
         : hasCourses === null ? <div className="skeleton" style={{ height: 160 }} />
         : !hasCourses ? (
           <>
             <p className="notice">{t("pickCoursesFirst")}</p>
             <MyCourses embedded onSaved={() => setHasCourses(true)} />
           </>
-        ) : k === "exam_excuse" ? <ExamExcuseForm onSent={sent} />
-        : k === "exam_clash" ? <ExamClashForm onSent={sent} />
-        : k === "course_issue" ? <CourseIssueForm onSent={sent} /> : <RequestForm kind={k} onSent={sent} />}
+        ) : k === "exam_excuse" ? <ExamExcuseForm onSent={sent} initial={draft} />
+        : k === "exam_clash" ? <ExamClashForm onSent={sent} initial={draft} />
+        : k === "course_issue" ? <CourseIssueForm onSent={sent} initial={draft} /> : <RequestForm kind={k} onSent={sent} initial={draft} />}
     </div>
   );
 }
 
-function QuestionForm({ onSent }: { onSent: (id?: number) => void }) {
+function QuestionForm({ onSent, initial }: { onSent: (id?: number) => void; initial?: Draft }) {
   const { t } = useI18n();
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [subject, setSubject] = useState(initial?.subject ?? "");
+  const [body, setBody] = useState(initial?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmSend, confirmSheet] = useConfirmSend();
