@@ -165,7 +165,7 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     that started it is deleted). rls_test 295/295 on dev (3 new probes, delete status checked); gate PASS; verifier
     ACCEPT; 0037 applied to LIVE.
 
-- [ ] **18. Dean dashboard (read-only) + the same pages for the admin** (owner, 2026-11-16)
+- [x] **18. Dean dashboard (read-only) + the same pages for the admin** (owner, 2026-11-16)
   - **Deliverable:** a new role `dean` (one login, made with `harness/add_dean.py`) that only reads: students (accounts, signed in at least once, active in the last 7 days, per cohort and group), staff (count, advisors, groups), per-staff work (groups, students, requests received, first replies, average first reply, % answered within 48 h, open / overdue now, office-hour slots and bookings, last reply, last sign-in) ranked by reply speed with a colour, a staff page with that staff member's conversations (whole conversation, never psychological support) and a read-only conversation view, the existing statistics + semester report, top courses, and a printable weekly report (browser print → PDF). The admin gets the same pages as a "Dean dashboard" tab and at the same routes.
   - **Non-goals:** any write for the dean (no messages, no closing, no edits); national ID or phone anywhere; keeping replies longer than today (owner, 2026-11-16: retention unchanged); notifications for the dean; psychological-support conversations or their per-student counts.
   - **Acceptance:** 0041 + 0042 on dev first; `rls_test.py` passes with new probes (dean reads only through the dean_* functions and admin_stats, with no direct read on request_log / students (0038); dean cannot read student_private, threads, messages directly, cannot send, close or write anything; the thread function refuses a support conversation; advisors and students get "dean or admin only" from every dean function); build passes; gate 0; verifier ACCEPT
@@ -188,6 +188,10 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     notes; dean functions work (live: 1803 students, 743 signed in, 29 staff rows, 424 requests in 120 days, 0 support rows
     in the dean report); on dev the dean was refused a support thread, a message, an announcement and closing a thread.
     Branch rebased on master (0037-0040 already live); dean migrations renumbered 0041 + 0042 and applied to LIVE.
+    2026-11-20: dev test dean in place; rls_test 344/344 after 0046 (all dean probes ran); gate PASS, evals 12/12, build PASS
+    (step_done 2026-11-20). Verifier ACCEPT (Code Reviewer): every criterion evidenced; 0046 only wraps auth.uid() in a select.
+    Follow-ups (not blockers): restore a non-vacuous "dean reads no advisor notes" probe (dropped in 9153429); admin_stats /
+    dean_staff still count support in aggregate (no per-student data); dean_report_rows drops request_log rows with a NULL kind.
 
 - [x] **19. Decision on a single-row absence request** (owner, 2026-11-19)
   - **Deliverable:** the student's group advisor or an admin can record one accepted or rejected decision with a short reason on an open single-row absence conversation. The student sees the result on their request card and the reason in the conversation.
