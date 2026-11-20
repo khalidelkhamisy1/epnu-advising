@@ -6,7 +6,7 @@ import { Thread } from "../supabase";
 import { isOverdue, kindOf } from "../kinds";
 import { subjectText } from "../threads";
 import Icon from "./Icon";
-import { StatusBadge } from "./Layout";
+import { AbsenceDecisionBadge, StatusBadge } from "./Layout";
 
 /** Today: the time; earlier: day and month (WhatsApp-style list dates). */
 function short(iso: string, lang: Lang) {
@@ -52,7 +52,8 @@ export default function RequestList({ threads, compact = false, empty, onDelete 
                     {staff && !plain && th.subject.includes(": ") && <bdi className="req-subject" dir="ltr">{th.subject.split(" / ")[1]?.split(": ")[1]}</bdi>}
                     {staff && <bdi className="num req-sid">{th.student_id}</bdi>}
                   </span>
-                  {staff && isOverdue(th) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
+                  {!staff && th.absence_decision ? <AbsenceDecisionBadge decision={th.absence_decision} />
+                    : staff && isOverdue(th) ? <span className="badge late">{t("overdue")}</span> : <StatusBadge status={th.status} />}
                 </div>
               </div>
             </Link>

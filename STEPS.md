@@ -188,3 +188,11 @@ verifier (`VERIFIER.md`) answers ACCEPT.
     notes; dean functions work (live: 1803 students, 743 signed in, 29 staff rows, 424 requests in 120 days, 0 support rows
     in the dean report); on dev the dean was refused a support thread, a message, an announcement and closing a thread.
     Branch rebased on master (0037-0040 already live); dean migrations renumbered 0041 + 0042 and applied to LIVE.
+
+- [x] **19. Decision on a single-row absence request** (owner, 2026-11-19)
+  - **Deliverable:** the student's group advisor or an admin can record one accepted or rejected decision with a short reason on an open single-row absence conversation. The student sees the result on their request card and the reason in the conversation.
+  - **Non-goals:** changes to attendance records, exam excuses, multi-row decisions, conversation status, retention or notifications.
+  - **Acceptance:** the dev permission probes cover allowed decisions, cross-group and coordinator denial, direct writes, invalid input, student visibility, and duplicate decisions. Web build and project gate pass.
+  - **Needs approval:** apply the migration to dev and run write probes, then apply to live before any production deployment. Dev and its probes approved by the owner on 2026-11-19.
+  - **Done 2026-11-20:** 0045 on dev; rls_test 344/344 (10 absence-decision probes, dean included); build and gate pass.
+    0045 applied to LIVE before the push (owner approved 2026-11-20).

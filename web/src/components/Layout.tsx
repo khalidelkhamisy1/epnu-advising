@@ -75,3 +75,10 @@ export function TypeTag({ kind }: { kind?: string | null }) {
   const k = kindOf(kind);
   return <span className={`type-tag ${k.k}`}>{t(k.label)}</span>;
 }
+
+export function AbsenceDecisionBadge({ decision }: { decision: "accepted" | "rejected" }) {
+  const { t } = useI18n();
+  return decision === "accepted"
+    ? <span className="badge answered">{t("absenceAccepted")}</span>
+    : <span className="badge late">{t("absenceRejected")}</span>;
+}

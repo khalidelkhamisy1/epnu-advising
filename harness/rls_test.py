@@ -135,6 +135,7 @@ def probes(url, key, acc):
     out += probes_step26(url, key, acc, t, q)
     out += probes_step27(url, key, acc, t, q)
     out += probes_step28(url, key, acc, t, q)
+    out += probes_absence_decisions(url, key, t, q)
     out += probes_overdue_clock(url, key, acc, t, q)
     out += probes_dean(url, key, acc, t, q)
     return out
@@ -343,6 +344,56 @@ def probes_step28(url, key, acc, t, q):
     finally:
         call(url, key, "DELETE", f"/rest/v1/threads?student_id=eq.{sb}", t["admin"])
     return out
+
+
+def probes_absence_decisions(url, key, t, q):
+    def rpc(actor, fn, body):
+        return call(url, key, "POST", f"/rest/v1/rpc/{fn}", t.get(actor), body)
+
+    def decide(actor, tid, decision="accepted", reason="Verified"):
+        return rpc(actor, "decide_absence", {"p_thread_id": tid, "p_decision": decision, "p_reason": reason})[0]
+
+    def absence(actor, items):
+        code, tid = rpc(actor, "start_absence", {"p_items": items, "p_body": "rls_test absence decision"})
+        if code == 200 and isinstance(tid, int):
+            created.append(tid)
+            return tid
+        return None
+
+    item = {"course": "Test Course", "type": "section", "week": 3}
+    created = []
+    try:
+        own = absence("student_a", [item])
+        routed = absence("student_b", [item])
+        multi = absence("student_b", [item, {**item, "week": 4}])
+        if None in (own, routed, multi):
+            return [("absence decision probe fixtures created", False)]
+        select = f"threads?id=eq.{own}&select=absence_decision,absence_decision_reason"
+        out = [
+            ("student cannot decide their own absence", decide("student_a", own) >= 400),
+            ("unrelated advisor cannot decide", decide("advisor_a", routed) >= 400),
+            ("section coordinator can read but cannot decide outside their group",
+             len(q("advisor_a2", f"threads?id=eq.{routed}&select=id")) == 1 and decide("advisor_a2", routed) >= 400),
+            ("admin cannot decide multi-row absences", decide("admin", multi) >= 400),
+            ("decision and nonblank reason are required",
+             decide("advisor_a", own, "unknown") == 400 and decide("advisor_a", own, reason=" \t\n") == 400),
+            ("group advisor cannot set decision directly",
+             call(url, key, "PATCH", "/rest/v1/" + select, t["advisor_a"],
+                  {"absence_decision": "accepted", "absence_decision_reason": "Direct write"})[0] >= 400),
+            ("group advisor can accept while admin can reject",
+             decide("advisor_a", own, reason=" Verified ") in (200, 204)
+             and decide("admin", routed, "rejected") in (200, 204)),
+            ("student reads their own trimmed decision reason only",
+             q("student_a", select) == [{"absence_decision": "accepted", "absence_decision_reason": "Verified"}]
+             and q("student_b", select) == []),
+            ("a second decision cannot replace the first", decide("admin", own, "rejected") >= 400),
+        ]
+        if "dean" in t:
+            out.append(("dean cannot decide an absence", decide("dean", own) == 403))
+        return out
+    finally:
+        for tid in created:
+            call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
 
 
 def probes_step27(url, key, acc, t, q):

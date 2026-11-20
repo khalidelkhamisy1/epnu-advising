@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
-import { StatusBadge, TypeTag } from "../components/Layout";
+import { AbsenceDecisionBadge, StatusBadge, TypeTag } from "../components/Layout";
 import { ISSUES, Issue } from "../components/CourseIssueForm";
 import { EXAM_TYPES, ExamType } from "../components/ExamExcuseForm";
 import SavedReplies from "../components/SavedReplies";
@@ -20,6 +20,10 @@ interface CourseItem { course: string; exam_type: ExamType | null; exam_date: st
  *  sticky composer. Only staff close or reopen (0016). Opening the thread marks it read. */
 export default function ThreadPage() {
   const { id } = useParams();
+  return <ThreadConversation key={id} id={id} />;
+}
+
+function ThreadConversation({ id }: { id: string | undefined }) {
   const { t, lang } = useI18n();
   const { session, profile } = useAuth();
   const loc = useLocation();
@@ -158,6 +162,8 @@ export default function ThreadPage() {
   // advisor / admin close and reopen; the involved coordinator may end it too (0030), not reopen
   const canManage = isAdmin || (!isStudent && myGroups.includes(thread.students?.group_code ?? ""));
   const canEnd = !isStudent && thread.status !== "closed" && (canManage || involved);
+  const canDecideAbsence = canManage && thread.kind === "absence" && thread.status !== "closed"
+    && thread.absence_decision === null && absence.length === 1;
   const title = isStudent ? subjectText(thread, lang) : (thread.students?.name ?? thread.student_id);
 
   return (
@@ -222,6 +228,13 @@ export default function ThreadPage() {
         </details>
       )}
 
+      {thread.absence_decision ? (
+        <section className="card stack">
+          <div className="row between"><strong>{t("absenceDecision")}</strong><AbsenceDecisionBadge decision={thread.absence_decision} /></div>
+          <p dir="auto">{thread.absence_decision_reason}</p>
+        </section>
+      ) : canDecideAbsence && <AbsenceDecisionForm key={thread.id} threadId={thread.id} onSaved={load} />}
+
       <div className="messages" aria-live="polite">
         {msgs.map((m, i) => {
           const mine = m.sender === me;
@@ -265,5 +278,47 @@ ${x}` : x))} />}
       )}
       {toast && <div className="toast" role="status" onClick={() => setToast(false)}>{t("sentOk")}</div>}
     </div>
+  );
+}
+
+function AbsenceDecisionForm({ threadId, onSaved }: { threadId: number; onSaved: () => Promise<void> }) {
+  const { t } = useI18n();
+  const [decision, setDecision] = useState<"accepted" | "rejected" | "">("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (busy || !decision || !reason.trim() || !window.confirm(t("absenceDecisionConfirm"))) return;
+    setBusy(true);
+    setFailed(false);
+    const { error } = await supabase.rpc("decide_absence", { p_thread_id: threadId, p_decision: decision, p_reason: reason.trim() });
+    setFailed(!!error);
+    await onSaved();
+    setBusy(false);
+  }
+
+  return (
+    <details className="details">
+      <summary>{t("absenceDecision")}</summary>
+      <form className="card stack" onSubmit={save}>
+        <label>{t("absenceDecision")}
+          <select value={decision} required onChange={(e) => {
+            const value = e.target.value;
+            setDecision(value === "accepted" || value === "rejected" ? value : "");
+          }}>
+            <option value="">—</option>
+            <option value="accepted">{t("absenceAccepted")}</option>
+            <option value="rejected">{t("absenceRejected")}</option>
+          </select>
+        </label>
+        <label>{t("absenceDecisionReason")}
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} dir="auto" maxLength={500} required />
+        </label>
+        {failed && <div className="error" role="alert">{t("error")}</div>}
+        <button className="btn primary" disabled={busy || !decision || !reason.trim()}>{t("absenceDecisionSave")}</button>
+      </form>
+    </details>
   );
 }

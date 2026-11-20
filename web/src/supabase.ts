@@ -38,6 +38,8 @@ export interface Thread {
   status: "open" | "answered" | "closed";
   kind?: import("./kinds").Kind;
   excuse_reason?: "medical" | "other" | null;   // exam excuse only (0023)
+  absence_decision?: "accepted" | "rejected" | null;
+  absence_decision_reason?: string | null;
   created_at: string;
   updated_at: string;
   waiting_since?: string | null;   // open since the student started waiting for a staff reply (0035)
