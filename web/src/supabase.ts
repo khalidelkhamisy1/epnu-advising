@@ -47,7 +47,11 @@ export interface Thread {
   routed?: boolean;                 // also reached course / attendance coordinators (0030)
   closed_at?: string | null;
   closed_by?: string | null;        // 'Student' when the student closed it (0047)
-  done_at?: string | null;          // staff marked it done: student messages no longer count as late (0047)
+  done_at?: string | null;
+  forwarded_to?: string | null;     // 0048: forwarded by the group advisor / admin to this person
+  forwarded_via?: "coordinator" | "attendance" | "section" | null;
+  forwarded_by?: string | null;
+  forwarded_at?: string | null;          // staff marked it done: student messages no longer count as late (0047)
   students?: { name: string | null; group_code?: string } | null;
   unread?: boolean;
 }

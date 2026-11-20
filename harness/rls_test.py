@@ -138,6 +138,7 @@ def probes(url, key, acc):
     out += probes_absence_decisions(url, key, t, q)
     out += probes_overdue_clock(url, key, acc, t, q)
     out += probes_soft_close(url, key, t, q)
+    out += probes_forward(url, key, t, q)
     out += probes_dean(url, key, acc, t, q)
     return out
 
@@ -353,6 +354,48 @@ def probes_soft_close(url, key, t, q):
                     ok(shut("student_a", tid)) and row(tid) | {"waiting_since": None} == {"status": "closed", "waiting_since": None, "done_at": None, "closed_by": "Student"}))
     finally:
         call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{tid}", t["admin"])
+    return out
+
+
+def probes_forward(url, key, t, q):
+    """0048: the group advisor / admin forwards a request to one duty holder of a chosen course; the old routing goes,
+    the clock keeps its time, statistics count it for the new person. Dev duty: Test Course section -> Test Advisor A2."""
+    out = []
+    fwd = lambda who, tid, course="Test Course", via="section", staff="Test Advisor A2": call(  # noqa: E731
+        url, key, "POST", "/rest/v1/rpc/forward_thread", t[who], {"p_thread_id": tid, "p_course": course, "p_via": via, "p_staff": staff})[0]
+    row = lambda tid: (q("admin", f"threads?select=status,waiting_since,forwarded_to,forwarded_via,routed&id=eq.{tid}") or [{}])[0]  # noqa: E731
+    opts = lambda who: call(url, key, "POST", "/rest/v1/rpc/forward_options", t[who], {})  # noqa: E731
+    c, o = opts("advisor_a")
+    out.append(("staff read the forward options", c == 200 and {"course": "Test Course", "via": "section", "staff": "Test Advisor A2"} in (o or [])))
+    out.append(("a student cannot read the forward options", opts("student_a")[0] >= 400))
+    c, tid = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_a"], {"p_subject": "rls_test forward", "p_body": "question"})
+    c2, other = call(url, key, "POST", "/rest/v1/rpc/start_thread", t["student_b"], {"p_subject": "rls_test forward b", "p_body": "q"})
+    if c != 200 or c2 != 200:
+        return out + [("start threads for the forward probes", False)]
+    try:
+        before = row(tid)
+        out.append(("the student cannot forward", fwd("student_a", tid) >= 400 and row(tid)["forwarded_to"] is None))
+        out.append(("an advisor outside the student's group cannot forward", fwd("advisor_a", other) >= 400 and row(other)["forwarded_to"] is None))
+        out.append(("forwarding to someone without that duty is refused", fwd("advisor_a", tid, staff="Test Advisor A") >= 400))
+        call(url, key, "PATCH", f"/rest/v1/threads?id=eq.{tid}", t["advisor_a"], {"forwarded_to": "Test Advisor A2"})
+        out.append(("nobody writes the forward columns directly", row(tid)["forwarded_to"] is None))
+        ok = fwd("advisor_a", tid) in (200, 204)
+        r = row(tid)
+        out.append(("the group advisor forwards; the clock keeps its time",
+                    ok and r["forwarded_to"] == "Test Advisor A2" and r["forwarded_via"] == "section" and r["routed"]
+                    and r["waiting_since"] == before["waiting_since"] and r["status"] == "open"))
+        out.append(("only the new person is on the request",
+                    q("admin", f"thread_staff?select=staff_name,via&thread_id=eq.{tid}") == [{"staff_name": "Test Advisor A2", "via": "section"}]))
+        out.append(("the log counts it for the new person", q("admin", f"request_log?select=assigned_to&thread_id=eq.{tid}") == [{"assigned_to": ["Test Advisor A2"]}]))
+        c, ds = call(url, key, "POST", "/rest/v1/rpc/dean_staff", t["admin"], {"p_from": "2000-01-01T00:00:00Z", "p_to": "2100-01-01T00:00:00Z"})
+        a2 = next((x for x in (ds or []) if x.get("staff") == "Test Advisor A2"), {})
+        out.append(("the staff table shows it open for the new person", c == 200 and a2.get("open_now", 0) >= 1))
+        msg = call(url, key, "POST", "/rest/v1/messages", t["advisor_a2"], {"thread_id": tid, "body": "section reply"})[0]
+        out.append(("the new person answers it", msg in (200, 201)
+                    and q("student_a", f"messages?select=sender_role&thread_id=eq.{tid}&sender_role=not.is.null") == [{"sender_role": "section"}]))
+    finally:
+        for x in (tid, other):
+            call(url, key, "DELETE", f"/rest/v1/threads?id=eq.{x}", t["admin"])
     return out
 
 

@@ -5,6 +5,7 @@ import { AbsenceDecisionBadge, StatusBadge, TypeTag } from "../components/Layout
 import { ISSUES, Issue } from "../components/CourseIssueForm";
 import { EXAM_TYPES, ExamType } from "../components/ExamExcuseForm";
 import SavedReplies from "../components/SavedReplies";
+import ForwardSheet from "../components/ForwardSheet";
 import { kindOf } from "../kinds";
 import { useAuth } from "../auth";
 import { fmtTime, Key, TZ, useI18n } from "../i18n";
@@ -39,6 +40,7 @@ function ThreadConversation({ id }: { id: string | undefined }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [menu, setMenu] = useState(false);
+  const [fwd, setFwd] = useState(false);          // forward sheet (0048)
   const [myGroups, setMyGroups] = useState<string[]>([]);
   const [involved, setInvolved] = useState(false);   // I reached this request as its coordinator (0018)
   const [toast, setToast] = useState(!!(loc.state as { sent?: boolean } | null)?.sent);
@@ -168,7 +170,8 @@ function ThreadConversation({ id }: { id: string | undefined }) {
       : new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", timeZone: TZ });
   };
   // 0030: every staff message says who wrote it and in which role; student messages say "student" to staff
-  const ROLE: Record<string, Key> = { advisor: "roleAdvisor", coordinator: "roleCoordinator", attendance: "roleAttendance", section: "roleSection", admin: "roleAdmin" };
+  const FWD_ROLE: Record<string, Key> = { coordinator: "roleCoordinator", attendance: "roleAttendance", section: "roleSection" };
+  const ROLE: Record<string, Key> ={ advisor: "roleAdvisor", coordinator: "roleCoordinator", attendance: "roleAttendance", section: "roleSection", admin: "roleAdmin" };
   const who = (m: Message) => m.sender_role
     ? <>{m.sender_name && <bdi dir="ltr">{m.sender_name}</bdi>}<span className="bubble-role">{t(ROLE[m.sender_role])}</span></>
     : t("student");
@@ -241,6 +244,12 @@ function ThreadConversation({ id }: { id: string | undefined }) {
         </details>
       )}
 
+      {thread.forwarded_to && (
+        <p className="notice" role="note"><Icon name="forward" size={16} /> {isStudent ? t("forwardedStudent") : t("forwardedStaff")}{" "}
+          <b><bdi dir="ltr">{thread.forwarded_to}</bdi></b> ({t(FWD_ROLE[thread.forwarded_via ?? "coordinator"])})
+          {!isStudent && thread.forwarded_by && <> · {t("forwardedBy")} <bdi dir="ltr">{thread.forwarded_by}</bdi></>}</p>
+      )}
+
       {thread.absence_decision ? (
         <section className="card stack">
           <div className="row between"><strong>{t("absenceDecision")}</strong><AbsenceDecisionBadge decision={thread.absence_decision} /></div>
@@ -270,6 +279,14 @@ function ThreadConversation({ id }: { id: string | undefined }) {
       </div>
 
       {err && <div className="error" role="alert">{err}</div>}
+      {canManage && thread.status !== "closed" && (
+        <div className="end-bar">
+          <span className="hint">{t("forwardHint")}</span>
+          <button type="button" className="btn ghost small" onClick={() => setFwd(true)}><Icon name="forward" size={18} />{t("forward")}</button>
+        </div>
+      )}
+      {fwd && <ForwardSheet threadId={thread.id} course={absence[0]?.course ?? regrade[0] ?? issue?.course}
+        onClose={() => setFwd(false)} onDone={() => { setFwd(false); load(); }} />}
       {canEnd && (
         <div className="end-bar">
           <span className="hint">{t(thread.done_at ? "doneNote" : thread.status === "answered" ? "markDoneHint" : "endChatHint")}</span>

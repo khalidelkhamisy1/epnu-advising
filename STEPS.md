@@ -219,3 +219,17 @@ verifier (`VERIFIER.md`) answers ACCEPT.
   - **Needs approval:** apply 0047 to dev and run the probes, then live before the push.
   - **Dev 2026-11-20:** 0047 on dev (owner approved); rls_test 354/354, build and gate pass.
     0047 applied to LIVE before the push (owner approved 2026-11-20). Not yet tried by hand on the site.
+
+- [ ] **22. The group advisor forwards a request** (owner, 2026-11-20)
+  - **Deliverable:** on an open request the group advisor (or admin) presses "Forward", picks the course, then course
+    coordinator / attendance coordinator / section coordinator, then the person if several hold that duty. The request
+    goes to that person only (earlier routing removed), the overdue clock keeps running from when the student started
+    waiting, and the statistics (dean staff table, admin overdue list, reminders) count it for that person, not the advisor.
+    Student and staff see "forwarded to X (role)".
+  - **Why:** requests that waited too long, and students who sent to the wrong place.
+  - **Non-goals:** changing the request's own course rows, forwarding by coordinators, a push to the new person at forward time.
+  - **Acceptance:** 0048 on dev; rls_test passes with the forward probes (who may, duty check, no direct write, clock kept,
+    only the new person, log and staff table); build and gate pass.
+  - **Needs approval:** apply 0048 to dev and run the probes, then live before the push.
+  - **Dev 2026-11-20:** 0048 on dev (owner approved); rls_test 365/365, build and gate pass.
+    0048 applied to LIVE before the push (owner approved 2026-11-20). Not yet tried by hand on the site.
