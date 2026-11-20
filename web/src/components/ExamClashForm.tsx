@@ -40,7 +40,10 @@ export default function ExamClashForm({ onSent }: { onSent: (id?: number) => voi
     const key = (c: Card) => [[c.a, c.b].sort().join("|"), c.type, c.date].join("|");
     if (new Set(cards.map(key)).size !== cards.length) return setErr(t("clashRepeated"));
     if (!body.trim()) return;
-    const lines = cards.map((c) => [c.a, c.b, t(EXAM_TYPES.find((x) => x.k === c.type)!.label), c.date]);
+    const lines = cards.flatMap((c) => {
+      const exam = t(EXAM_TYPES.find((x) => x.k === c.type)!.label);
+      return [[c.a, exam, c.date], [c.b, exam, c.date]];
+    });
     if (!(await confirmSend({ lines, body: body.trim() }))) return;
     setBusy(true);
     setErr("");

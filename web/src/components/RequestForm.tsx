@@ -48,7 +48,7 @@ export default function RequestForm({ kind, onSent }: { kind: "absence" | Course
       if (items.length > 30) return setErr(t("tooManyAbsences"));
     } else if (new Set(rows.map((r) => r.course)).size !== rows.length) return setErr(t("duplicateRow"));
     const lines = rows.map((r) => kind === "absence"
-      ? [r.course, t(r.type === "section" ? "sectionType" : (r.type as Key)), t("absenceWeeks"), r.weeks.join(", ")]
+      ? [r.course, t(r.type === "section" ? "sectionType" : (r.type as Key)), `${t("absenceWeeks")}:`, r.weeks.join(", ")]
       : [r.course]);
     if (!(await confirmSend({ lines, body: body.trim() }))) return;
     setBusy(true);

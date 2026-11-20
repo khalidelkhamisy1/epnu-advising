@@ -16,6 +16,9 @@ export function useConfirmSend(): [(s: SendSummary) => Promise<boolean>, ReactNo
   return [ask, pending && <ConfirmSheet s={pending.s} onClose={close} />];
 }
 
+const Part = ({ p }: { p: string }) => <bdi dir={LATIN.test(p) ? "ltr" : "auto"}>{p}</bdi>;
+
+/** Each line: the course alone on the first row, then what about it (type, weeks, date) on the next (owner, 2026-11-20). */
 function ConfirmSheet({ s, onClose }: { s: SendSummary; onClose: (ok: boolean) => void }) {
   const { t } = useI18n();
   const back = useRef<HTMLButtonElement>(null);
@@ -35,9 +38,12 @@ function ConfirmSheet({ s, onClose }: { s: SendSummary; onClose: (ok: boolean) =
         {s.lines.length > 0 && (
           <div className="confirm-block">
             <strong>{t("confirmSendCourses")}</strong>
-            <ul>{s.lines.map((parts, i) => (
-              <li key={i}>{parts.map((p, j) => (
-                <span key={j}>{j > 0 && " · "}<bdi dir={LATIN.test(p) ? "ltr" : "auto"}>{p}</bdi></span>))}</li>))}</ul>
+            <ul>{s.lines.map(([head, ...rest], i) => (
+              <li key={i}>
+                <span className="confirm-course"><Part p={head} /></span>
+                {rest.length > 0 && <span className="confirm-meta">{rest.map((p, j) => (
+                  <span key={j}>{j > 0 && (rest[j - 1].endsWith(":") ? " " : " · ")}<Part p={p} /></span>))}</span>}
+              </li>))}</ul>
           </div>
         )}
         <div className="confirm-block">
